@@ -75,7 +75,9 @@ L'analyse se fait **entièrement sur votre Mac**, avec Apple Intelligence et la 
 **Avec [Homebrew](https://brew.sh) :**
 
 ```bash
-brew install --cask mguyard/tap/recto
+brew tap mguyard/tap
+brew trust --cask mguyard/tap/recto   # Homebrew demande de faire confiance aux formules hors de son dépôt officiel
+brew install --cask recto
 ```
 
 L'étape 2 reste nécessaire au premier lancement.

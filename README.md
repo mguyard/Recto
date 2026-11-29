@@ -77,7 +77,9 @@ The interface is available in English and French.
 **With [Homebrew](https://brew.sh):**
 
 ```bash
-brew install --cask mguyard/tap/recto
+brew tap mguyard/tap
+brew trust --cask mguyard/tap/recto   # Homebrew asks you to trust casks from outside its official repository
+brew install --cask recto
 ```
 
 Step 2 still applies the first time you open it.

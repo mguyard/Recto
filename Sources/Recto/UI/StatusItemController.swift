@@ -21,7 +21,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
             button.target = self
             button.action = #selector(clicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "Recto"
+            button.toolTip = Self.appName
             // Le dépôt se fait sur la fenêtre du bouton, qui transmet à son délégué.
             button.window?.registerForDraggedTypes([.string, .fileURL, .tiff, .png, NSPasteboard.PasteboardType("public.jpeg")])
             button.window?.delegate = self
@@ -38,10 +38,37 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
         let image = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "svg").flatMap(NSImage.init(contentsOf:))
             ?? NSImage(systemSymbolName: "person.text.rectangle", accessibilityDescription: nil)
         image?.size = NSSize(width: 18, height: 18)
-        image?.isTemplate = true
-        image?.accessibilityDescription = "Recto"
-        return image
+        #if DEBUG
+        let result = image.map(withDevBadge) ?? image
+        #else
+        let result = image
+        #endif
+        result?.isTemplate = true
+        result?.accessibilityDescription = appName
+        return result
     }
+
+    /// « Recto », ou « Recto Dev » pour la version lancée depuis Xcode (Info.plist).
+    static let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Recto"
+
+    #if DEBUG
+    /// Recto Dev : un petit marteau en bas à droite, pour la distinguer de la version
+    /// installée quand les deux icônes sont côte à côte dans la barre des menus.
+    private static func withDevBadge(_ base: NSImage) -> NSImage {
+        let badgeSize: CGFloat = 9
+        let size = NSSize(width: base.size.width + badgeSize / 2, height: base.size.height)
+        return NSImage(size: size, flipped: false) { rect in
+            base.draw(in: NSRect(origin: .zero, size: base.size))
+            let config = NSImage.SymbolConfiguration(pointSize: badgeSize, weight: .bold)
+            if let badge = NSImage(systemSymbolName: "hammer.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(config) {
+                let origin = NSPoint(x: rect.maxX - badge.size.width, y: 0)
+                badge.draw(in: NSRect(origin: origin, size: badge.size))
+            }
+            return true
+        }
+    }
+    #endif
 
     /// Le contenu SwiftUI du panneau n'existe que pendant son affichage :
     /// au repos, l'app ne garde en mémoire que l'icône de la barre des menus.

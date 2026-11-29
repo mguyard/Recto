@@ -26,13 +26,22 @@ enum HotKeyAction: UInt32, CaseIterable, Identifiable {
     }
 
     var defaultShortcut: Shortcut {
+        #if DEBUG
+        // Recto Dev ajoute ⌥ : elle peut tourner en même temps que la version installée,
+        // qui garde ⌃⌘C, ⌃⌘X et ⌃⌘K (un raccourci global n'appartient qu'à une seule app).
+        let modifiers = UInt32(controlKey | optionKey | cmdKey)
+        let symbols = "⌃⌥⌘"
+        #else
+        let modifiers = UInt32(controlKey | cmdKey)
+        let symbols = "⌃⌘"
+        #endif
         switch self {
         case .analyzeSelection:
-            return Shortcut(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘C")
+            return Shortcut(keyCode: UInt32(kVK_ANSI_C), modifiers: modifiers, display: symbols + "C")
         case .captureArea:
-            return Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘X")
+            return Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: modifiers, display: symbols + "X")
         case .search:
-            return Shortcut(keyCode: UInt32(kVK_ANSI_K), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘K")
+            return Shortcut(keyCode: UInt32(kVK_ANSI_K), modifiers: modifiers, display: symbols + "K")
         }
     }
 }

@@ -6,12 +6,16 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     private var cancellables = Set<AnyCancellable>()
+    private let serviceProvider = ServiceProvider()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installMainMenu()
 
         // Menu Services : « Créer un contact avec Recto » dans le clic droit des autres apps.
-        NSApp.servicesProvider = ServiceProvider()
+        // Le port vient d'Info.plist (NSPortName) : « Recto », ou « Recto Dev » pour la version
+        // Debug. Ainsi, quand les deux tournent, chacune ne reçoit que son propre service.
+        let portName = Bundle.main.object(forInfoDictionaryKey: "NSPortName") as? String ?? "Recto"
+        NSRegisterServicesProvider(serviceProvider, portName)
         NSUpdateDynamicServices()
 
         statusItem = StatusItemController()

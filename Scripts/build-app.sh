@@ -2,9 +2,12 @@
 # Compile Recto et assemble Recto.app.
 #
 #   ./Scripts/build-app.sh                  → dist/Recto.app
-#   ./Scripts/build-app.sh --install        → installe dans ~/Applications et lance l'app
-#   ./Scripts/build-app.sh --dmg            → crée aussi dist/Recto-<version>.dmg
+#   ./Scripts/build-app.sh --install        → déplace l'app dans ~/Applications et la lance
+#   ./Scripts/build-app.sh --dmg            → crée dist/Recto-<version>.dmg (sans garder dist/Recto.app)
 #   ./Scripts/build-app.sh --dmg --install  → les deux
+#
+# Avec --install ou --dmg, aucune copie de Recto.app ne reste dans dist/ : macOS inscrit
+# chaque copie qu'il repère, et chacune ajouterait son entrée dans le menu Services.
 #
 # Variables facultatives :
 #   BUNDLE_ID=com.exemple.recto          identifiant de l'app (défaut : com.mguyard.recto)
@@ -57,6 +60,7 @@ BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 sed -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/" \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$BUILD_NUMBER/" \
     -e "s/\$(MARKETING_VERSION)/$VERSION/" \
+    -e "s/\$(RECTO_DISPLAY_NAME)/$APP_NAME/g" \
     Packaging/Info.plist > "$APP/Contents/Info.plist"
 if grep -q '\$(' "$APP/Contents/Info.plist"; then
     fail "Variable non remplacée dans Info.plist : $(grep -o '\$([A-Z_]*)' "$APP/Contents/Info.plist" | head -1)"
@@ -155,6 +159,16 @@ if (( MAKE_DMG )); then
     printf "\n\033[1;32m✓ %s\033[0m\n" "$DMG"
 fi
 
+# --- Une seule copie de l'app -----------------------------------------------------
+# macOS construit le menu Services à partir de toutes les copies qu'il a repérées : une
+# copie oubliée dans dist/ ferait apparaître « Créer un contact avec Recto » en double.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if (( MAKE_DMG && ! INSTALL )); then
+    # Le .dmg est le livrable : l'app assemblée ne sert plus.
+    "$LSREGISTER" -u "$APP" 2>/dev/null || true
+    rm -rf "$APP"
+fi
+
 # --- Installation ---------------------------------------------------------------
 if (( INSTALL )); then
     TARGET_DIR="$HOME/Applications"
@@ -163,8 +177,10 @@ if (( INSTALL )); then
     pkill -x "$APP_NAME" 2>/dev/null || true
     sleep 0.5
     rm -rf "$TARGET_DIR/$APP_NAME.app"
-    cp -R "$APP" "$TARGET_DIR/"
-    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET_DIR/$APP_NAME.app" || true
+    # Déplacée, pas copiée : il ne reste que l'exemplaire installé.
+    "$LSREGISTER" -u "$APP" 2>/dev/null || true
+    mv "$APP" "$TARGET_DIR/"
+    "$LSREGISTER" -f "$TARGET_DIR/$APP_NAME.app" || true
     /System/Library/CoreServices/pbs -update || true   # menu Services
     open "$TARGET_DIR/$APP_NAME.app"
     printf "\n\033[1;32m✓ Recto est lancé : son icône est dans la barre des menus.\033[0m\n"

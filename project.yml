@@ -72,11 +72,15 @@ targets:
         SWIFT_EMIT_LOC_STRINGS: NO
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         DEAD_CODE_STRIPPING: YES
+        # Nom affiché, repris par Info.plist (nom de l'app, port et titre du service).
+        RECTO_DISPLAY_NAME: Recto
       configs:
-        # Identifiant distinct en développement : la version de Xcode et la version
-        # installée ont chacune leurs réglages et leurs autorisations macOS.
+        # Identifiant et nom distincts en développement : la version de Xcode (« Recto Dev »)
+        # et la version installée ont chacune leurs réglages, leurs autorisations macOS
+        # et leur entrée dans le menu Services, et peuvent tourner en même temps.
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.mguyard.recto.debug
+          RECTO_DISPLAY_NAME: Recto Dev
           # Le runtime renforcé n'accepte que des bibliothèques de la même équipe Apple :
           # avec un certificat auto-signé (sans équipe), la bibliothèque de débogage
           # Recto.debug.dylib était refusée au lancement. Il ne sert qu'à la diffusion.

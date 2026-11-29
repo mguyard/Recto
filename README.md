@@ -100,6 +100,17 @@ NOTARY_PROFILE=recto ./Scripts/build-app.sh --dmg
 
 Le script signe alors avec le certificat Developer ID, envoie le .dmg à Apple, attend la validation et y agrafe le ticket de notarisation.
 
+### Publier une Release GitHub
+
+1. Augmentez `MARKETING_VERSION` dans `project.yml`, puis commitez et poussez sur `main`.
+2. Lancez :
+
+   ```bash
+   ./Scripts/release.sh            # ou --draft pour relire la Release avant de la publier
+   ```
+
+Le script vérifie que `main` est propre et à jour, et qu'un certificat est disponible. Il construit le .dmg avec `build-app.sh --dmg`, crée le tag `v<version>` et publie la Release avec le .dmg en pièce jointe. Les notes contiennent les instructions d'installation (« Ouvrir quand même », puisque l'app n'est pas notarisée), l'empreinte SHA-256 du .dmg et la liste des changements générée par GitHub. Il faut [GitHub CLI](https://cli.github.com) connecté (`gh auth login`).
+
 ## Icône Liquid Glass (Icon Composer)
 
 L'icône existe en deux versions :

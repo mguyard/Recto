@@ -131,9 +131,35 @@ enum TextTools {
     /// La valeur figure-t-elle réellement dans le texte source ?
     /// Sert de garde-fou contre les inventions de l'IA.
     static func isGrounded(_ value: String, in normalizedSource: String) -> Bool {
-        let v = normalizeForMatch(value)
+        let v = withoutConnectors(normalizeForMatch(value))
         guard !v.isEmpty else { return false }
-        return (" " + normalizedSource + " ").contains(" " + v + " ")
-            || (v.count >= 4 && normalizedSource.contains(v))
+        let source = withoutConnectors(normalizedSource)
+        return (" " + source + " ").contains(" " + v + " ")
+            || (v.count >= 4 && source.contains(v))
+    }
+
+    /// Même valeur, aux accents, à la casse et à la ponctuation près. Deux valeurs vides ne
+    /// sont pas « la même valeur ».
+    static func isSameValue(_ a: String, _ b: String) -> Bool {
+        let na = normalizeForMatch(a)
+        return !na.isEmpty && na == normalizeForMatch(b)
+    }
+
+    /// La valeur n'est qu'un domaine d'e-mail ou de site recopié tel quel
+    /// (« nordlicht-studio.example »). Un nom écrit avec des majuscules (« Booking.com »)
+    /// est gardé : c'est alors le nom de la société.
+    static func isCopiedDomain(_ value: String, domains: Set<String>) -> Bool {
+        let v = value.trimmingCharacters(in: .whitespaces)
+        guard !v.isEmpty, v == v.lowercased() else { return false }
+        let host = v.hasPrefix("www.") ? String(v.dropFirst(4)) : v
+        return domains.contains(host)
+    }
+
+    /// Mots de liaison ignorés par le garde-fou : l'IA écrit parfois « et » ou « and » là où
+    /// le texte a « & » (que normalizeForMatch retire), ou l'inverse.
+    private static let connectors: Set<Substring> = ["et", "and"]
+
+    private static func withoutConnectors(_ normalized: String) -> String {
+        normalized.split(separator: " ").filter { !connectors.contains($0) }.joined(separator: " ")
     }
 }

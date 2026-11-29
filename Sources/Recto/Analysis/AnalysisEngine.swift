@@ -40,13 +40,20 @@ final class AnalysisEngine {
 
         guard settings.useAI else {
             session.aiState = .disabled
+            applyMailboxesWithoutAI()
             return
         }
         if case .unavailable(let reason) = AIExtractor.availability {
             session.aiState = .unavailable(reason)
+            applyMailboxesWithoutAI()
             return
         }
         runAI()
+    }
+
+    /// Sans Apple Intelligence, une liste « Nom <adresse> » donne quand même une fiche par personne.
+    private func applyMailboxesWithoutAI() {
+        if rules.mailboxes.count >= 2 { applyFinal(nil) }
     }
 
     /// Relance Apple Intelligence après un échec. Les champs modifiés à la main sont gardés ;
@@ -226,6 +233,15 @@ final class AnalysisEngine {
         person.postalCode = keep(p.postalCode)
         person.city = keep(p.city)
         person.country = keep(p.country)
+        // Valeurs présentes dans le texte, mais au mauvais endroit : l'IA recopie parfois la
+        // société ou le poste dans le service, ou le domaine de l'e-mail comme société.
+        if TextTools.isSameValue(person.department, person.organization)
+            || TextTools.isSameValue(person.department, person.jobTitle) {
+            person.department = ""
+        }
+        if TextTools.isCopiedDomain(person.organization, domains: textDomains) {
+            person.organization = ""
+        }
 
         let ruleEmails = Dictionary(rules.emails.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
         person.emails = (p.emails ?? []).compactMap { raw in
@@ -241,16 +257,45 @@ final class AnalysisEngine {
         return person
     }
 
+    /// Domaines des e-mails et des sites du texte.
+    private var textDomains: Set<String> {
+        let emailDomains = rules.emails.map(RuleExtractor.domain(of:))
+        let hosts = rules.urls.compactMap { TextTools.normalizedURLKey($0).split(separator: "/").first.map(String.init) }
+        return Set(emailDomains + hosts)
+    }
+
+    /// Une personne par adresse d'une liste « Nom <adresse> », complétée par ce que l'IA a
+    /// trouvé pour cette adresse. La société vient du domaine quand rien d'autre ne la donne.
+    private func mailboxPeople(enrichedWith ai: [Person]) -> [Person] {
+        rules.mailboxes.map { box in
+            var person = ai.first { $0.emails.contains { $0.caseInsensitiveCompare(box.email) == .orderedSame } } ?? Person()
+            if person.givenName.isEmpty, person.familyName.isEmpty {
+                (person.givenName, person.familyName) = RuleExtractor.splitName(box.name)
+            }
+            if person.emails.isEmpty { person.emails = [box.email] }
+            let domain = RuleExtractor.domain(of: box.email)
+            if person.organization.isEmpty, !RuleExtractor.personalDomains.contains(domain) {
+                person.organization = RuleExtractor.organizationLabel(fromDomain: domain) ?? ""
+            }
+            return person
+        }
+    }
+
     private func applyFinal(_ extraction: AIExtraction.PartiallyGenerated?) {
         // Une personne répétée par le modèle ne compte qu'une fois.
         var seen = Set<String>()
-        let people = (extraction?.people ?? [])
+        var people = (extraction?.people ?? [])
             .filter { person in
                 let key = AIExtractor.identityKey(person)
                 return key.isEmpty || seen.insert(key).inserted
             }
             .map(grounded)
             .filter(\.hasIdentity)
+        // En-tête d'e-mail, invitation : l'IA ne retient souvent qu'une personne de la liste,
+        // les règles les voient toutes.
+        if rules.mailboxes.count >= 2, people.count < rules.mailboxes.count {
+            people = mailboxPeople(enrichedWith: people)
+        }
 
         if people.count <= 1 {
             // Une seule personne : l'IA affine l'analyse locale.
@@ -291,8 +336,13 @@ final class AnalysisEngine {
             (.departmentName, person?.department ?? "", rules.department),
             (.organizationName, person?.organization ?? "", rules.organization)
         ]
-        for (kind, ai, rule) in pairs {
-            setFinal(kind, ai.isEmpty ? rule : ai, on: card)
+        var values = Dictionary(uniqueKeysWithValues: pairs.map { kind, ai, rule in (kind, ai.isEmpty ? rule : ai) })
+        // Service identique à la société une fois l'IA et les règles combinées : on ne garde que la société.
+        if TextTools.isSameValue(values[.departmentName] ?? "", values[.organizationName] ?? "") {
+            values[.departmentName] = ""
+        }
+        for (kind, _, _) in pairs {
+            setFinal(kind, values[kind] ?? "", on: card)
         }
         // Si l'IA a trouvé le prénom et le nom, l'éventuel deuxième prénom deviné par les règles n'a plus lieu d'être.
         if let person, !person.givenName.isEmpty, !person.familyName.isEmpty, !card.edited.contains(.middleName) {

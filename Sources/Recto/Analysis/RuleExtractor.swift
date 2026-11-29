@@ -36,6 +36,14 @@ struct RuleResult {
     var urls: [String] = []
     var socials: [SocialEntry] = []
     var address: PostalEntry? = nil
+    /// Personnes écrites « Nom <adresse> » (en-têtes d'e-mail, invitations).
+    var mailboxes: [Mailbox] = []
+}
+
+/// Une personne d'une liste d'adresses : « Sofia Marín <sofia.marin@exemple.fr> ».
+struct Mailbox: Equatable {
+    var name: String
+    var email: String
 }
 
 /// Analyse locale par règles : instantanée, sert de base avant l'IA et de
@@ -107,6 +115,12 @@ struct RuleExtractor {
     private static let phoneRegex = try! NSRegularExpression(
         pattern: #"(?<![\w+])(?:\+|00|\()?\d[\d \.\-\(\)/]{6,22}\d(?!\w)"#)
 
+    /// « Nom <adresse> », avec ou sans guillemets. Le nom s'arrête aux séparateurs de liste
+    /// et aux deux-points des en-têtes (« De : », « To: »).
+    private static let mailboxRegex = try! NSRegularExpression(
+        pattern: #"([^<>,;:"\n]*[\p{L}][^<>,;:"\n]*?)"?\s*<\s*([A-Z0-9._%+'\-]+@[A-Z0-9.\-]+\.[A-Z]{2,24})\s*>"#,
+        options: [.caseInsensitive])
+
     private static let postalCityRegex = try! NSRegularExpression(
         pattern: #"(?:^|[\s,])((?:[A-Z]{1,2}-)?\d{4,5})\s+([\p{L}][\p{L}'’\- ]{1,40}?)\s*(?:,|$)"#)
 
@@ -133,7 +147,37 @@ struct RuleExtractor {
         result.socials = socials
         result.address = Self.findAddress(in: segments) ?? Self.detectorAddress(in: text, detector: detector)
         Self.findIdentity(in: segments, emails: result.emails, into: &result)
+        result.mailboxes = Self.findMailboxes(in: text)
         return result
+    }
+
+    // MARK: Listes d'adresses
+
+    /// Personnes écrites « Nom <adresse> » : en-têtes d'e-mail (De, À, Cc), invitations.
+    /// Une adresse n'est comptée qu'une fois ; une adresse sans nom est ignorée.
+    static func findMailboxes(in text: String) -> [Mailbox] {
+        let ns = text as NSString
+        var seen = Set<String>()
+        var out: [Mailbox] = []
+        for match in mailboxRegex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let name = ns.substring(with: match.range(at: 1))
+                .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: "'\"")))
+            let email = ns.substring(with: match.range(at: 2))
+            guard TextTools.hasLetters(name), !name.contains("@"), seen.insert(email.lowercased()).inserted else { continue }
+            out.append(Mailbox(name: name, email: email))
+        }
+        return out
+    }
+
+    /// « Sofia Marín » → (Sofia, Marín) ; « DUPONT Jean » → (Jean, DUPONT), le nom en
+    /// majuscules étant le nom de famille.
+    static func splitName(_ name: String) -> (given: String, family: String) {
+        let words = name.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard words.count >= 2 else { return (words.first ?? "", "") }
+        if TextTools.isAllCaps(words[0]), !TextTools.isAllCaps(words[1]) {
+            return (words[1...].joined(separator: " "), words[0])
+        }
+        return (words[0], words[1...].joined(separator: " "))
     }
 
     /// Lignes de texte, découpées aussi sur les séparateurs fréquents des signatures.

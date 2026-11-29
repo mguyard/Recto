@@ -21,6 +21,16 @@ let package = Package(
             swiftSettings: [
                 .swiftLanguageMode(.v5)
             ]
+        ),
+        // Tests de l'analyse (Swift Testing) : `swift test`. Ils ne lancent pas l'app
+        // et ne touchent pas à Contacts.
+        .testTarget(
+            name: "RectoTests",
+            dependencies: ["Recto"],
+            path: "Tests/RectoTests",
+            swiftSettings: [
+                .swiftLanguageMode(.v5)
+            ]
         )
     ]
 )

@@ -35,7 +35,7 @@ jobs:
     steps:
       # Only issues waiting for a response from their author (waiting-for-response label)
       # are affected: marked after 30 days without activity, closed 7 days later.
-      - uses: actions/stale@v10
+      - uses: actions/stale@v11
         with:
           any-of-issue-labels: waiting-for-response
           days-before-issue-stale: 30

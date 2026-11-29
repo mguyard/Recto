@@ -19,3 +19,7 @@ App macOS 26 de barre des menus (Swift 5, SwiftUI + AppKit) : transforme un text
 - L'IA ne doit jamais inventer : toute valeur proposée par le modèle est vérifiée contre le texte source (`TextTools.isGrounded`).
 - Contacts : ne lire que les clés demandées (`ContactsService.keys`) ; le champ Note n'est pas accessible.
 - Icône : `Packaging/AppIcon.icon` (Icon Composer) ; calques régénérés par `python3 Scripts/make_icon_layers.py`.
+
+## Règles ECC
+
+Les règles génériques d'ECC sont dans `.claude/rules/ecc/` (`common` et `swift`). En cas de conflit, les règles de ce fichier priment. En particulier, le projet reste en Swift 5 avec `SWIFT_STRICT_CONCURRENCY: minimal` : ne pas imposer la concurrence stricte ni les `throws` typés de Swift 6 sans le demander.

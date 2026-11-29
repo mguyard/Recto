@@ -42,12 +42,16 @@ fi
 # Une Release ne doit pas partir en signature ad hoc : l'identité changerait à chaque version.
 security find-identity -v -p codesigning \
     | grep -qE '"(Developer ID Application|Apple Development|Recto Code Signing)' \
-    || fail "Aucun certificat de signature trouvé (voir le README, « Signature »)."
+    || fail "Aucun certificat de signature trouvé : lancez ./Scripts/create-signing-cert.sh (voir CONTRIBUTING.md)."
 
 # --- Construction ---------------------------------------------------------------
 ./Scripts/build-app.sh --dmg
 [[ -f "$DMG" ]] || fail "$DMG n'a pas été créé."
-SHA256="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
+# Nom stable sur GitHub : le lien …/releases/latest/download/Recto.dmg du README
+# mène ainsi toujours à la dernière version.
+ASSET="dist/Recto.dmg"
+cp "$DMG" "$ASSET"
+SHA256="$(shasum -a 256 "$ASSET" | cut -d' ' -f1)"
 
 # --- Publication ----------------------------------------------------------------
 step "Publication de la Release $TAG"
@@ -56,16 +60,47 @@ trap 'rm -f "$NOTES"' EXIT
 cat > "$NOTES" <<EOF
 ## Installation
 
-1. Téléchargez \`Recto-$VERSION.dmg\`, ouvrez-le et glissez **Recto** sur le dossier **Applications**.
+1. Download \`Recto.dmg\` below, open it and drag **Recto** onto the **Applications** folder.
+   With [Homebrew](https://brew.sh): \`brew install --cask mguyard/tap/recto\`, or \`brew upgrade\` to update.
+2. The first time you open it, macOS blocks the app, because it is not notarized by Apple. Open **System Settings › Privacy & Security**, then click **Open Anyway** at the bottom of the page. You only need to do this once.
+3. Allow **Accessibility** and **Contacts** when Recto asks.
+
+**Requirements:** a Mac with Apple silicon (M1 or later), macOS 26 Tahoe or later. Apple Intelligence is recommended; without it, Recto uses its local analysis only.
+
+<details>
+<summary>🇫🇷 Installation en français</summary>
+
+1. Téléchargez \`Recto.dmg\` ci-dessous, ouvrez-le et glissez **Recto** sur le dossier **Applications**.
+   Avec [Homebrew](https://brew.sh) : \`brew install --cask mguyard/tap/recto\`, ou \`brew upgrade\` pour mettre à jour.
 2. Au premier lancement, macOS bloque l'app, car elle n'est pas notarisée par Apple. Ouvrez **Réglages Système › Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même** en bas de la page. C'est à faire une seule fois.
 3. Autorisez l'accès **Accessibilité** et **Contacts** quand Recto le demande.
 
 **Prérequis :** Mac avec puce Apple (M1 ou plus récent), macOS 26 Tahoe ou plus récent. Apple Intelligence est recommandé ; sans lui, Recto se limite à son analyse locale.
+</details>
 
-SHA-256 de \`Recto-$VERSION.dmg\` : \`$SHA256\`
+SHA-256 of \`Recto.dmg\`: \`$SHA256\`
 
 EOF
-gh release create "$TAG" "$DMG" --target main --title "Recto $VERSION" \
+gh release create "$TAG" "$ASSET" --target main --title "Recto $VERSION" \
     --notes-file "$NOTES" --generate-notes "${DRAFT[@]+"${DRAFT[@]}"}"
 
 printf "\n\033[1;32m✓ %s\033[0m\n" "$(gh release view "$TAG" --json url -q .url)"
+
+# --- Homebrew ---------------------------------------------------------------------
+# La formule (mguyard/homebrew-tap, Casks/recto.rb) pointe vers le .dmg de la Release :
+# on y reporte la nouvelle version et son empreinte. Pas pour un brouillon, dont le .dmg
+# n'est pas encore public.
+if (( ${#DRAFT[@]} )); then
+    printf "\n  Brouillon : la formule Homebrew n'est pas mise à jour. Après publication, relancez\n"
+    printf "  la mise à jour à la main (version %s, SHA-256 %s).\n" "$VERSION" "$SHA256"
+    exit 0
+fi
+step "Mise à jour de la formule Homebrew"
+TAP="$(mktemp -d)"
+trap 'rm -f "$NOTES"; rm -rf "$TAP"' EXIT
+gh repo clone mguyard/homebrew-tap "$TAP" -- --quiet --depth 1
+sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" \
+          -e "s/^  sha256 \".*\"/  sha256 \"$SHA256\"/" "$TAP/Casks/recto.rb"
+git -C "$TAP" commit --quiet --all --message "recto $VERSION"
+git -C "$TAP" push --quiet
+printf "\033[1;32m✓ brew upgrade proposera Recto %s\033[0m\n" "$VERSION"

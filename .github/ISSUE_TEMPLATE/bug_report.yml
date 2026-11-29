@@ -1,0 +1,141 @@
+name: "🐞 Report a bug"
+description: "Recto does not behave as expected"
+title: "[Bug] "
+labels: [bug]
+assignees: mguyard
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem!
+
+        You can write in English or French.
+
+        > [!NOTE]
+        > Before opening an issue, check the [Troubleshooting](https://github.com/mguyard/Recto#troubleshooting) section of the README
+        > and search the [bugs already reported](https://github.com/mguyard/Recto/issues?q=is%3Aissue+label%3Abug).
+
+        > [!IMPORTANT]
+        > This issue is **public**. If you attach a sample text or a screenshot,
+        > **replace the real data** (names, e-mails, numbers, addresses) with fictitious data.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were doing, and what happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Without precise steps, the bug will be hard to fix.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should have happened.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: capture
+    attributes:
+      label: Feature involved
+      options:
+        - Analyzing a selection (shortcut)
+        - Services menu (right-click)
+        - Capturing an area of the screen
+        - Scanning with the iPhone
+        - Clipboard or drag and drop
+        - Contact card (fields, account, group, saving)
+        - Duplicates and merge
+        - Quick search
+        - Settings or permissions
+        - Installation or launch
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Analyzed text (anonymized)
+      description: If the problem concerns the analysis, paste a text that reproduces it, **with fictitious data**.
+      render: text
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag your images here (anonymized as well).
+
+  - type: markdown
+    attributes:
+      value: "## Environment"
+
+  - type: input
+    id: recto-version
+    attributes:
+      label: Recto version
+      description: Finder › Applications › right-click Recto › Get Info.
+      placeholder: "1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Apple menu › About This Mac.
+      placeholder: "26.1"
+    validations:
+      required: true
+
+  - type: input
+    id: mac
+    attributes:
+      label: Mac
+      placeholder: "MacBook Air M2"
+
+  - type: dropdown
+    id: apple-intelligence
+    attributes:
+      label: Apple Intelligence
+      description: Shown in Recto's Settings, General tab.
+      options:
+        - Available and enabled in Recto
+        - Disabled in Recto
+        - Unavailable on this Mac
+        - I don't know
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Recto interface language
+      options:
+        - French
+        - English
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues, and this bug is not there.
+          required: true
+        - label: This issue describes only one problem.
+          required: true
+        - label: The attached texts and screenshots contain no real personal data.
+          required: true

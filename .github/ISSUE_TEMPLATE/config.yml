@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📖 Troubleshooting"
+    url: https://github.com/mguyard/Recto#troubleshooting
+    about: Common problems (Services menu, permissions, Apple Intelligence) and their solutions.
+  - name: "⬇️ Latest version"
+    url: https://github.com/mguyard/Recto/releases/latest
+    about: Before reporting a bug, check that it still occurs in the latest version.

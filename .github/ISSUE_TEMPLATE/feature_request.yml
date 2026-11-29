@@ -1,0 +1,58 @@
+name: "✨ Suggest a feature"
+description: "An idea to improve Recto"
+title: "[Idea] "
+labels: [feature]
+assignees: mguyard
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your idea!
+
+        You can write in English or French.
+
+        > [!NOTE]
+        > First search the [ideas already suggested](https://github.com/mguyard/Recto/issues?q=is%3Aissue+label%3Afeature).
+
+        Recto follows a few principles: **everything stays on the Mac** (no data is sent anywhere),
+        **nothing runs while idle** (no monitoring, no network) and **the AI makes nothing up**.
+        An idea that departs from them is unlikely to be accepted, but say so: we can look for another way.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The need
+      description: What problem do you want to solve? In what situation do you run into it?
+      placeholder: "When I receive a signature with…, I have to…"
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: The solution you have in mind
+      description: What Recto should do, from the user's point of view.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to get there, today or with a different approach.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Examples (anonymized), screenshots, mockups…
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues, and this idea is not there.
+          required: true
+        - label: This issue describes only one idea.
+          required: true

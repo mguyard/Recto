@@ -1,0 +1,57 @@
+---
+# Repository labels, synced by .github/workflows/labeler.yml.
+# The first eight match the Conventional Commits types (see semantic-prs.yml)
+# and sort the Release notes (see release.yml).
+- name: bug
+  description: Something is not working
+  color: d73a4a
+- name: feature
+  description: New feature or request
+  color: a2eeef
+- name: performance
+  description: Performance
+  color: '016175'
+- name: documentation
+  description: Documentation
+  color: 0075ca
+- name: refactoring
+  description: Refactoring, no visible change
+  color: ef67c4
+- name: testing
+  description: Tests
+  color: b1fc6f
+- name: chore
+  description: Tooling and maintenance
+  color: bfdadc
+- name: ci
+  description: Continuous integration
+  color: 4a97d6
+
+# Other labels
+- name: dependencies
+  description: Dependency update (Dependabot)
+  color: '0366d6'
+- name: breaking
+  description: Breaking change
+  color: bfd4f2
+- name: help wanted
+  description: Extra help is welcome
+  color: '008672'
+- name: question
+  description: Request for information
+  color: d876e3
+- name: waiting-for-response
+  description: Waiting for a response from the issue author
+  color: daa036
+- name: stale
+  description: No response for 30 days
+  color: ededed
+- name: no-stale
+  description: Never mark as stale
+  color: ededed
+- name: duplicate
+  description: Already reported
+  color: cfd3d7
+- name: wontfix
+  description: Will not be worked on
+  color: ffffff

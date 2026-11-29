@@ -1,0 +1,52 @@
+---
+name: Inactive issues
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  lock:
+    name: Lock closed threads
+    if: github.repository_owner == 'mguyard'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      # Issues and PRs closed for 30 days are locked: a new problem gets
+      # a new issue, rather than a comment on an old one.
+      - uses: dessant/lock-threads@v6.0.2
+        with:
+          github-token: ${{ github.token }}
+          issue-inactive-days: "30"
+          issue-lock-reason: ""
+          pr-inactive-days: "30"
+          pr-lock-reason: ""
+          log-output: true
+
+  stale:
+    name: Close issues left unanswered
+    if: github.repository_owner == 'mguyard'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      # Only issues waiting for a response from their author (waiting-for-response label)
+      # are affected: marked after 30 days without activity, closed 7 days later.
+      - uses: actions/stale@v10
+        with:
+          any-of-issue-labels: waiting-for-response
+          days-before-issue-stale: 30
+          days-before-issue-close: 7
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          exempt-issue-labels: no-stale
+          stale-issue-message: >
+            This issue has been waiting for a response for 30 days. Without new activity, it will be closed
+            in 7 days. A simple comment is enough to keep it open.
+          close-issue-message: >
+            Issue closed for lack of response. Feel free to open a new one if the problem
+            still occurs.

@@ -1,0 +1,152 @@
+import Foundation
+import Observation
+
+/// D'où vient le texte analysé. Sert à l'icône de la fiche et à la date « Ajouté depuis… ».
+enum CaptureOrigin {
+    case selection(app: String?)
+    case service(app: String?)
+    case clipboard
+    case screenCapture
+    case camera
+    case file(name: String)
+    case vCard
+    case manual
+
+    /// Nom de la source, pour l'étiquette « Ajouté depuis %@ ».
+    var sourceName: String? {
+        switch self {
+        case .selection(let app), .service(let app): return app
+        case .clipboard: return L10n.t("Clipboard")
+        case .screenCapture: return L10n.t("Screen capture")
+        case .camera: return "iPhone"
+        case .file(let name): return name
+        case .vCard: return "vCard"
+        case .manual: return nil
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .selection, .service: return "text.cursor"
+        case .clipboard: return "doc.on.clipboard"
+        case .screenCapture: return "viewfinder"
+        case .camera: return "iphone"
+        case .file, .vCard: return "doc"
+        case .manual: return "square.and.pencil"
+        }
+    }
+}
+
+enum AIState: Equatable {
+    case idle
+    case running
+    case done(TimeInterval)
+    case unavailable(String)
+    case failed(String)
+    case disabled
+    case imported
+}
+
+enum SaveMode: Hashable {
+    case create, update
+}
+
+enum LogoState: Equatable {
+    case idle, loading, found, none
+}
+
+/// Une fiche de la capture (une capture peut contenir plusieurs personnes).
+@MainActor
+@Observable
+final class CardModel: Identifiable {
+    let id = UUID()
+    let draft = ContactDraft()
+
+    /// Champs modifiés à la main : l'analyse n'y touche plus.
+    var edited: Set<FieldKind> = []
+    /// Champs que l'IA est en train de chercher (animation d'attente).
+    var pending: Set<FieldKind> = []
+    /// Champs tout juste remplis (bref surlignage).
+    var flash: Set<FieldKind> = []
+
+    /// Inclure cette fiche lors de l'enregistrement (captures à plusieurs personnes).
+    var included = true
+
+    var duplicate: DuplicateMatch?
+    var saveMode: SaveMode = .create
+    var excludedFields: Set<FieldKind> = []
+    var excludedEntries: Set<UUID> = []
+    /// Ajouter ou remplacer, pour chaque nouvelle valeur multiple (choix explicites seulement).
+    var mergeChoices: [UUID: MergeChoice] = [:]
+
+    var accountID: String = ""
+    var groupID: String? = nil
+
+    var logoData: Data? = nil
+    var logoState: LogoState = .idle
+    var useLogo = true
+
+    var savedIdentifier: String? = nil
+
+    func markEdited(_ kind: FieldKind) {
+        edited.insert(kind)
+        pending.remove(kind)
+    }
+
+    func flashField(_ kind: FieldKind) {
+        flash.insert(kind)
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            self?.flash.remove(kind)
+        }
+    }
+
+    var title: String {
+        let name = draft.fullName
+        if !name.isEmpty { return name }
+        let org = draft.value(.organizationName)
+        if !org.isEmpty { return org }
+        return draft.emails.first?.value ?? L10n.t("New Contact")
+    }
+}
+
+/// Une capture : le texte source et les fiches qui en sont tirées.
+@MainActor
+@Observable
+final class CaptureSession: Identifiable {
+    let id = UUID()
+    let sourceText: String
+    let origin: CaptureOrigin
+    let startedAt = Date()
+
+    var cards: [CardModel] = []
+    var selectedID: UUID? = nil
+    var aiState: AIState = .idle
+
+    /// Lien LinkedIn repéré dans le presse-papiers, proposé à l'ajout.
+    var linkedInSuggestion: String? = nil
+    var isSaving = false
+    var didSave = false
+    var errorMessage: String? = nil
+
+    init(sourceText: String, origin: CaptureOrigin) {
+        self.sourceText = sourceText
+        self.origin = origin
+    }
+
+    var selectedCard: CardModel? {
+        cards.first { $0.id == selectedID } ?? cards.first
+    }
+
+    var isAnalyzing: Bool { aiState == .running }
+
+    /// Nom de la capture : liste des fiches en arrière-plan, notifications.
+    var title: String {
+        guard cards.count > 1 else { return selectedCard?.title ?? L10n.t("New Contact") }
+        return cards.map(\.title).joined(separator: ", ")
+    }
+
+    var includedCards: [CardModel] {
+        cards.filter { $0.included && $0.draft.isSavable }
+    }
+}

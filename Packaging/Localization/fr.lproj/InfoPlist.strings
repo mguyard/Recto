@@ -1,0 +1,3 @@
+/* Textes de Info.plist */
+
+"NSContactsUsageDescription" = "Recto enregistre dans Contacts les fiches que vous validez, liste vos comptes et groupes, et recherche les doublons.";

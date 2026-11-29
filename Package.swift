@@ -1,0 +1,26 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "Recto",
+    platforms: [
+        // Apple Intelligence (Foundation Models) et Liquid Glass : macOS 26 minimum.
+        .macOS("26.0")
+    ],
+    dependencies: [
+        // Analyse et formatage des numéros (métadonnées de libphonenumber de Google).
+        .package(url: "https://github.com/PhoneNumberKit/PhoneNumberKit", from: "5.0.0")
+    ],
+    targets: [
+        .executableTarget(
+            name: "Recto",
+            dependencies: [
+                .product(name: "PhoneNumberKit", package: "PhoneNumberKit")
+            ],
+            path: "Sources/Recto",
+            swiftSettings: [
+                .swiftLanguageMode(.v5)
+            ]
+        )
+    ]
+)

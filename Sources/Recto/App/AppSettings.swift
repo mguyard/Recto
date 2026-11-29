@@ -1,0 +1,160 @@
+import Carbon.HIToolbox
+import Combine
+import Foundation
+
+/// Raccourci clavier global (codes Carbon).
+struct Shortcut: Codable, Equatable {
+    var keyCode: UInt32
+    var modifiers: UInt32
+    /// Texte affiché, ex. « ⌃⌘C ».
+    var display: String
+}
+
+enum HotKeyAction: UInt32, CaseIterable, Identifiable {
+    case analyzeSelection = 1
+    case captureArea = 2
+    case search = 3
+
+    var id: UInt32 { rawValue }
+
+    var title: String {
+        switch self {
+        case .analyzeSelection: return L10n.t("Analyze selection")
+        case .captureArea: return L10n.t("Capture screen area")
+        case .search: return L10n.t("Search contacts")
+        }
+    }
+
+    var defaultShortcut: Shortcut {
+        switch self {
+        case .analyzeSelection:
+            return Shortcut(keyCode: UInt32(kVK_ANSI_C), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘C")
+        case .captureArea:
+            return Shortcut(keyCode: UInt32(kVK_ANSI_X), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘X")
+        case .search:
+            return Shortcut(keyCode: UInt32(kVK_ANSI_K), modifiers: UInt32(controlKey | cmdKey), display: "⌃⌘K")
+        }
+    }
+}
+
+/// Réglages de l'app, enregistrés dans les préférences utilisateur.
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+
+    private let defaults = UserDefaults.standard
+
+    private enum Key {
+        static let useAI = "useAI"
+        static let aiTimeout = "aiTimeout"
+        static let internationalPhones = "internationalPhones"
+        static let defaultRegion = "defaultRegion"
+        static let fixCapitals = "fixCapitals"
+        static let defaultContainerID = "defaultContainerID"
+        static let template = "fieldTemplate"
+        static let addOriginDate = "addOriginDate"
+        static let fetchLogos = "fetchLogos"
+        static let shortcuts = "shortcuts"
+        static let interfaceLanguage = "interfaceLanguage"
+        static let didOnboard = "didOnboard"
+        static let recentContactIDs = "recentContactIDs"
+        static let defaultGroups = "defaultGroups"
+    }
+
+    @Published var useAI: Bool { didSet { defaults.set(useAI, forKey: Key.useAI) } }
+    /// Temps accordé à Apple Intelligence, en secondes ; au-delà, on garde l'analyse locale.
+    @Published var aiTimeout: Int { didSet { defaults.set(aiTimeout, forKey: Key.aiTimeout) } }
+    static let aiTimeoutChoices = [15, 30, 45, 60, 90, 120]
+    @Published var internationalPhones: Bool { didSet { defaults.set(internationalPhones, forKey: Key.internationalPhones) } }
+    @Published var defaultRegion: String { didSet { defaults.set(defaultRegion, forKey: Key.defaultRegion) } }
+    @Published var fixCapitals: Bool { didSet { defaults.set(fixCapitals, forKey: Key.fixCapitals) } }
+    /// Compte Contacts par défaut ; vide = celui choisi dans Contacts.
+    @Published var defaultContainerID: String { didSet { defaults.set(defaultContainerID, forKey: Key.defaultContainerID) } }
+    @Published var template: Set<FieldKind> { didSet { defaults.set(template.map(\.rawValue).sorted(), forKey: Key.template) } }
+    @Published var addOriginDate: Bool { didSet { defaults.set(addOriginDate, forKey: Key.addOriginDate) } }
+    @Published var fetchLogos: Bool { didSet { defaults.set(fetchLogos, forKey: Key.fetchLogos) } }
+    @Published var shortcuts: [UInt32: Shortcut] { didSet { saveShortcuts() } }
+    /// "system", "en" ou "fr".
+    @Published var interfaceLanguage: String { didSet { applyInterfaceLanguage() } }
+    @Published var didOnboard: Bool { didSet { defaults.set(didOnboard, forKey: Key.didOnboard) } }
+    /// Groupe par défaut pour chaque compte : [identifiant du compte : identifiant du groupe].
+    @Published var defaultGroups: [String: String] { didSet { defaults.set(defaultGroups, forKey: Key.defaultGroups) } }
+
+    private init() {
+        // Variable locale : les propriétés de l'objet ne sont pas encore toutes initialisées.
+        let defaults = UserDefaults.standard
+        let region = Locale.current.region?.identifier ?? "FR"
+        defaults.register(defaults: [
+            Key.useAI: true,
+            Key.aiTimeout: 60,
+            Key.internationalPhones: true,
+            Key.defaultRegion: region.count == 2 ? region : "FR",
+            Key.fixCapitals: true,
+            Key.defaultContainerID: "",
+            Key.addOriginDate: true,
+            Key.fetchLogos: false,
+            Key.interfaceLanguage: "system",
+            Key.didOnboard: false
+        ])
+        useAI = defaults.bool(forKey: Key.useAI)
+        aiTimeout = defaults.integer(forKey: Key.aiTimeout)
+        internationalPhones = defaults.bool(forKey: Key.internationalPhones)
+        defaultRegion = defaults.string(forKey: Key.defaultRegion) ?? "FR"
+        fixCapitals = defaults.bool(forKey: Key.fixCapitals)
+        defaultContainerID = defaults.string(forKey: Key.defaultContainerID) ?? ""
+        addOriginDate = defaults.bool(forKey: Key.addOriginDate)
+        fetchLogos = defaults.bool(forKey: Key.fetchLogos)
+        interfaceLanguage = defaults.string(forKey: Key.interfaceLanguage) ?? "system"
+        didOnboard = defaults.bool(forKey: Key.didOnboard)
+        defaultGroups = (defaults.dictionary(forKey: Key.defaultGroups) as? [String: String]) ?? [:]
+
+        if let raw = defaults.array(forKey: Key.template) as? [String] {
+            template = Set(raw.compactMap(FieldKind.init(rawValue:)))
+        } else {
+            template = FieldKind.defaultTemplate
+        }
+
+        var loaded: [UInt32: Shortcut] = [:]
+        if let data = defaults.data(forKey: Key.shortcuts),
+           let decoded = try? JSONDecoder().decode([String: Shortcut].self, from: data) {
+            for (k, v) in decoded { if let id = UInt32(k) { loaded[id] = v } }
+        }
+        for action in HotKeyAction.allCases where loaded[action.rawValue] == nil {
+            loaded[action.rawValue] = action.defaultShortcut
+        }
+        shortcuts = loaded
+    }
+
+    func shortcut(for action: HotKeyAction) -> Shortcut? {
+        shortcuts[action.rawValue]
+    }
+
+    private func saveShortcuts() {
+        let encodable = Dictionary(uniqueKeysWithValues: shortcuts.map { (String($0.key), $0.value) })
+        if let data = try? JSONEncoder().encode(encodable) {
+            defaults.set(data, forKey: Key.shortcuts)
+        }
+    }
+
+    /// Langue forcée de l'interface : prise en compte au prochain lancement.
+    private func applyInterfaceLanguage() {
+        defaults.set(interfaceLanguage, forKey: Key.interfaceLanguage)
+        if interfaceLanguage == "system" {
+            defaults.removeObject(forKey: "AppleLanguages")
+        } else {
+            defaults.set([interfaceLanguage], forKey: "AppleLanguages")
+        }
+    }
+
+    // MARK: Fiches récentes (affichées dans la recherche quand le champ est vide)
+
+    var recentContactIDs: [String] {
+        defaults.stringArray(forKey: Key.recentContactIDs) ?? []
+    }
+
+    func rememberContact(_ id: String) {
+        var list = recentContactIDs.filter { $0 != id }
+        list.insert(id, at: 0)
+        defaults.set(Array(list.prefix(8)), forKey: Key.recentContactIDs)
+    }
+}

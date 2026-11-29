@@ -1,0 +1,139 @@
+import Foundation
+
+/// Petits outils de texte partagés par l'analyse et l'enregistrement.
+enum TextTools {
+    /// Remplace les caractères invisibles ou exotiques des signatures copiées
+    /// (espaces insécables, caractères de largeur nulle, puces…).
+    static func cleanInvisible(_ s: String) -> String {
+        var out = s
+        let replacements: [(String, String)] = [
+            ("\u{00A0}", " "), ("\u{202F}", " "), ("\u{2007}", " "), ("\u{2009}", " "),
+            ("\u{200B}", ""), ("\u{200C}", ""), ("\u{200D}", ""), ("\u{FEFF}", ""), ("\u{00AD}", ""),
+            ("\r\n", "\n"), ("\r", "\n"), ("\u{2028}", "\n"), ("\u{2029}", "\n"), ("\t", " ")
+        ]
+        for (from, to) in replacements {
+            out = out.replacingOccurrences(of: from, with: to)
+        }
+        return out
+    }
+
+    /// Forme de comparaison : minuscules, sans accents, sans ponctuation, espaces simples.
+    static func normalizeForMatch(_ s: String) -> String {
+        let folded = s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        var out = ""
+        var lastWasSpace = true
+        for scalar in folded.unicodeScalars {
+            if CharacterSet.alphanumerics.contains(scalar) {
+                out.unicodeScalars.append(scalar)
+                lastWasSpace = false
+            } else if !lastWasSpace {
+                out.append(" ")
+                lastWasSpace = true
+            }
+        }
+        return out.trimmingCharacters(in: .whitespaces)
+    }
+
+    static func digits(_ s: String) -> String {
+        String(s.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }.map(Character.init))
+    }
+
+    /// Clé de comparaison d'URL : sans schéma, sans « www. », sans « / » final.
+    static func normalizedURLKey(_ s: String) -> String {
+        var v = s.trimmingCharacters(in: .whitespaces).lowercased()
+        for prefix in ["https://", "http://"] where v.hasPrefix(prefix) {
+            v.removeFirst(prefix.count)
+        }
+        if v.hasPrefix("www.") { v.removeFirst(4) }
+        while v.hasSuffix("/") { v.removeLast() }
+        return v
+    }
+
+    static func hasLetters(_ s: String) -> Bool {
+        s.unicodeScalars.contains { CharacterSet.letters.contains($0) }
+    }
+
+    /// Toutes les lettres sont en majuscules (et il y en a au moins deux).
+    static func isAllCaps(_ s: String) -> Bool {
+        let letters = s.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard letters.count >= 2 else { return false }
+        return letters.allSatisfy { CharacterSet.uppercaseLetters.contains($0) }
+    }
+
+    static func isAllLowercase(_ s: String) -> Bool {
+        let letters = s.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard letters.count >= 2 else { return false }
+        return letters.allSatisfy { CharacterSet.lowercaseLetters.contains($0) }
+    }
+
+    /// Particules de noms gardées en minuscules quand elles ne commencent pas le nom.
+    private static let particles: Set<String> = ["de", "du", "des", "van", "von", "der", "den", "da", "di", "del", "dos", "y"]
+
+    /// « JEAN-PIERRE » → « Jean-Pierre », « D'ALEMBERT » → « D'Alembert »,
+    /// « jean de la fontaine » → « Jean de La Fontaine ».
+    static func capitalizeName(_ s: String) -> String {
+        let words = s.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        return words.enumerated().map { index, word -> String in
+            let lower = word.lowercased()
+            if index > 0 && particles.contains(lower) { return lower }
+            return capitalizeWord(lower)
+        }.joined(separator: " ")
+    }
+
+    private static func capitalizeWord(_ word: String) -> String {
+        var result = ""
+        var capitalizeNext = true
+        for ch in word {
+            if capitalizeNext && ch.isLetter {
+                result += String(ch).uppercased()
+                capitalizeNext = false
+            } else {
+                result.append(ch)
+            }
+            if ch == "-" || ch == "'" || ch == "’" {
+                capitalizeNext = true
+            }
+        }
+        return result
+    }
+
+    /// Civilités retirées des noms. Les titres (Dr, Pr, Me) sont conservés à part.
+    static let droppedHonorifics: Set<String> = ["m", "mr", "mrs", "ms", "mme", "mlle", "mmes", "mm", "monsieur", "madame", "mademoiselle", "miss", "sir"]
+    static let keptTitles: [String: String] = ["dr": "Dr", "pr": "Pr", "prof": "Prof.", "me": "Me", "maitre": "Me", "maître": "Me"]
+
+    /// Sépare une éventuelle civilité en tête de nom.
+    /// - Returns: (titre conservé éventuel, nom sans civilité)
+    static func stripHonorific(_ name: String) -> (title: String?, rest: String) {
+        var words = name.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard words.count >= 2, let first = words.first else { return (nil, name) }
+        let key = first.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if droppedHonorifics.contains(key) {
+            words.removeFirst()
+            return (nil, words.joined(separator: " "))
+        }
+        if let title = keptTitles[key] {
+            words.removeFirst()
+            return (title, words.joined(separator: " "))
+        }
+        return (nil, name)
+    }
+
+    /// Valeurs « vides » que les modèles de langage produisent parfois.
+    private static let placeholders: Set<String> = [
+        "", "n a", "na", "none", "null", "nil", "unknown", "not specified", "not available", "not provided",
+        "inconnu", "inconnue", "non specifie", "non specifiee", "non renseigne", "aucun", "aucune", "empty", "vide"
+    ]
+
+    static func isPlaceholder(_ s: String) -> Bool {
+        placeholders.contains(normalizeForMatch(s))
+    }
+
+    /// La valeur figure-t-elle réellement dans le texte source ?
+    /// Sert de garde-fou contre les inventions de l'IA.
+    static func isGrounded(_ value: String, in normalizedSource: String) -> Bool {
+        let v = normalizeForMatch(value)
+        guard !v.isEmpty else { return false }
+        return (" " + normalizedSource + " ").contains(" " + v + " ")
+            || (v.count >= 4 && normalizedSource.contains(v))
+    }
+}

@@ -1,0 +1,119 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.35294,0.52549,1.00000,1.00000",
+          "srgb:0.60784,0.28627,0.86667,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.85,
+            "y": 1.0
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.14902,0.18824,0.43137,1.00000",
+          "srgb:0.29020,0.13725,0.40000,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.85,
+            "y": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Sparkles",
+      "layers": [
+        {
+          "image-name": "sparkles.svg",
+          "name": "sparkles",
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    },
+    {
+      "name": "Card",
+      "layers": [
+        {
+          "image-name": "selection.svg",
+          "name": "selection",
+          "glass": false
+        },
+        {
+          "image-name": "details.svg",
+          "name": "details",
+          "glass": false
+        },
+        {
+          "image-name": "card.svg",
+          "name": "card",
+          "glass": true
+        }
+      ],
+      "lighting": "combined",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.55
+      },
+      "specular": true,
+      "blur-material": 0.3,
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
+      }
+    },
+    {
+      "name": "Background text",
+      "layers": [
+        {
+          "image-name": "text-lines.svg",
+          "name": "text-lines",
+          "opacity": 0.16
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0.5
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

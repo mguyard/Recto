@@ -1,0 +1,9 @@
+.build/
+dist/
+.swiftpm/
+Package.resolved
+*.xcodeproj
+xcuserdata/
+.DS_Store
+__pycache__/
+Packaging/Local.xcconfig

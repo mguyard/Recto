@@ -1,0 +1,17 @@
+// Signature du projet Xcode.
+//
+// Par défaut, l'app est signée localement (« Sign to Run Locally ») : elle se lance
+// sans compte développeur, mais macOS redemande l'accès Accessibilité après chaque
+// compilation.
+//
+// Pour garder les autorisations d'un build à l'autre, créez Packaging/Local.xcconfig
+// (ignoré par git) avec votre certificat : voir le README, « Signature ». Par exemple :
+//
+//     CODE_SIGN_STYLE = Manual
+//     CODE_SIGN_IDENTITY = Recto Code Signing
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

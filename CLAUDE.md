@@ -1,25 +1,114 @@
-# Recto
+# Recto — instructions pour Claude Code
 
-App macOS 26 de barre des menus (Swift 5, SwiftUI + AppKit) : transforme un texte sélectionné en fiche Contacts. Analyse locale par règles, puis Apple Intelligence (FoundationModels) en flux.
+App macOS de barre des menus : transforme un texte sélectionné (signature, carte de visite, liste de participants) en fiche Contacts. Analyse locale par règles, puis Apple Intelligence (FoundationModels) en flux. Swift 5, SwiftUI + AppKit, macOS 26 minimum, Mac avec puce Apple.
 
-## Construire et tester
+## Documents du dépôt
 
-- Projet Xcode : `xcodegen` génère `Recto.xcodeproj` depuis `project.yml`. Ne jamais modifier le `.xcodeproj` à la main : changer `project.yml` puis relancer `xcodegen`.
-- Schémas : `Recto` (langue du système) et `Recto EN` (interface en anglais). Configuration Debug = identifiant `com.mguyard.recto.debug`.
-- Compilation en ligne de commande : `xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build`
-- App complète (signée, avec icône et traductions) : `./Scripts/build-app.sh --install` ; `--dmg` pour l'image disque.
-- Aperçus SwiftUI : `Sources/Recto/UI/Previews.swift` (données d'exemple, `#if DEBUG`).
-- Pas de tests unitaires pour l'instant.
+| Fichier | Public | Contenu |
+|---|---|---|
+| `README.md` (anglais) + `README.fr.md` (français) | utilisateurs | installation (.dmg et Homebrew), usage, réglages, confidentialité, dépannage. **Rien sur le développement.** |
+| `CONTRIBUTING.md` | contributeurs | préparer son Mac, signature, Recto Dev, Xcode, tests, build, organisation du code, règles, PR |
+| `docs/RELEASING.md` | mainteneur | publication d'une version, .dmg, Homebrew, certificat, notarisation |
+| `docs/ICON.md` | contributeurs | icône Liquid Glass et calques |
+| `SECURITY.md` | tous | signalement privé des failles (GitHub « Report a vulnerability ») |
+| `CODE_OF_CONDUCT.md` | tous | Contributor Covenant 2.1, texte officiel : ne pas réécrire ; contact en message privé sur X (@mguyard), jamais l'e-mail du mainteneur |
+| `.github/` | GitHub | formulaires de tickets, modèle de PR, labels, notes de Release classées, Dependabot, workflows, FUNDING |
 
-## Règles du projet
+**Langues.** Toute la documentation publique et les fichiers `.github/` sont en **anglais**, sauf `README.fr.md`. `README.md` et `README.fr.md` disent la même chose : toute modification de l'un se reporte dans l'autre, dans le même changement, avec les libellés exacts de l'interface dans chaque langue (`Packaging/Localization/*.lproj`). Les commentaires du code restent en français. Tickets et PR sont acceptés en anglais ou en français.
 
-- Tous les textes d'interface passent par `L10n.t("Texte anglais")` ou `L10n.f(...)`. La clé est le texte anglais. Après tout ajout : traduire dans `Packaging/Localization/fr.lproj/Localizable.strings`, puis `python3 Scripts/check-l10n.py --fix-en` doit afficher 0 problème.
-- Commentaires du code en français.
-- Sobriété : l'app tourne en permanence. Rien ne doit tourner au repos (pas de minuteur, pas de surveillance, pas de réseau). Ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche.
-- L'IA ne doit jamais inventer : toute valeur proposée par le modèle est vérifiée contre le texte source (`TextTools.isGrounded`).
-- Contacts : ne lire que les clés demandées (`ContactsService.keys`) ; le champ Note n'est pas accessible.
-- Icône : `Packaging/AppIcon.icon` (Icon Composer) ; calques régénérés par `python3 Scripts/make_icon_layers.py`.
+Une modification visible par l'utilisateur (fonction, réglage, raccourci, autorisation) met à jour les deux README dans le même changement. Une modification de l'outillage met à jour CONTRIBUTING.md ou docs/.
 
-## Règles ECC
+**Homebrew.** La formule est dans un dépôt séparé, [mguyard/homebrew-tap](https://github.com/mguyard/homebrew-tap) (`Casks/recto.rb`, clone local : `../homebrew-tap`). `release.sh` y reporte version et SHA-256 à chaque Release publiée.
 
-Les règles génériques d'ECC sont dans `.claude/rules/ecc/` (`common` et `swift`). En cas de conflit, les règles de ce fichier priment. En particulier, le projet reste en Swift 5 avec `SWIFT_STRICT_CONCURRENCY: minimal` : ne pas imposer la concurrence stricte ni les `throws` typés de Swift 6 sans le demander.
+## Priorité des règles ECC
+
+`.claude/rules/ecc/` (`common`, `swift`) vient du plugin ECC et reste identique à l'original, pour pouvoir le mettre à jour sans fusion. Ce sont des conseils génériques. **En cas de désaccord, ce fichier l'emporte.** Divergences connues :
+
+| Une règle ECC dit | Recto fait |
+|---|---|
+| Concurrence stricte Swift 6, `Sendable`, `throws` typés | Swift 5 (`swiftLanguageMode(.v5)`, `SWIFT_STRICT_CONCURRENCY: minimal`). Pas de migration sans demande explicite. |
+| SwiftFormat / SwiftLint, hooks de formatage | Aucun outil configuré. Suivre le style du fichier modifié ; ne jamais reformater un fichier entier. |
+| TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `PhoneNormalizer`, `CountryResolver`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
+| Signaler les `print()` | Les deux `print` d'`AIExtractor.swift` sont des mesures sous `#if DEBUG`. Rien n'est journalisé en Release. |
+| Immutabilité partout, `struct` par défaut | AppKit et SwiftUI imposent des contrôleurs `final class` à état mutable (`AppController.shared`, `AppSettings.shared`, fenêtres). Les modèles (`ContactDraft`…) restent des `struct`. |
+| Repository, enveloppe d'API, SQL, XSS, CSRF, rate limiting | Hors sujet : ni serveur, ni base de données. Les données vivent dans Contacts (framework `Contacts`). |
+| Fichiers de 800 lignes maximum | `CardWindowView.swift` (767) et `SearchView.swift` (738) en sont proches : extraire une vue plutôt que dépasser. |
+| Recherche GitHub, PRD et documents de conception avant de coder | Disproportionné ici. Lire le code existant suffit ; proposer un plan pour un changement important. |
+
+## Carte du code
+
+```
+Sources/Recto/
+├── App/
+│   ├── main.swift              # point d'entrée ; app sans Dock (LSUIElement)
+│   ├── AppDelegate.swift       # lancement, premier démarrage, ouverture de fichiers, service « createContact »
+│   ├── AppController.swift     # point central : captures, fiches, fenêtres, réglages
+│   ├── AppSettings.swift       # réglages (UserDefaults) et raccourcis par défaut
+│   ├── BackgroundCards.swift   # fiches masquées dont l'analyse continue
+│   └── L10n.swift              # traductions : L10n.t / L10n.f
+├── Analysis/
+│   ├── AnalysisEngine.swift    # orchestration : règles locales immédiates, puis IA en flux
+│   ├── RuleExtractor.swift     # analyse locale (e-mails, numéros, adresses, noms, postes)
+│   ├── AIExtractor.swift       # Apple Intelligence (FoundationModels), schéma de sortie
+│   ├── TextTools.swift         # normalisation, isGrounded (garde-fou de l'IA)
+│   ├── PhoneNormalizer.swift   # PhoneNumberKit : pays, type de ligne, format international
+│   └── CountryResolver.swift   # pays ↔ codes ISO, drapeaux, domaines nationaux
+├── Capture/                    # HotKeyCenter (Carbon), SelectionReader (Accessibilité), TextRecognizer (Vision)
+├── Contacts/                   # ContactsService (comptes, groupes, doublons), MergePlanner (fusion), LogoFetcher
+├── Model/                      # ContactDraft (brouillon de fiche), FieldKind, Labels, CaptureSession
+└── UI/                         # CardWindowView (fiche), SearchView, SettingsView, StatusItemController, HUD, Previews…
+Tests/RectoTests/               # Swift Testing, @testable import Recto (SwiftPM uniquement, pas dans project.yml)
+```
+
+Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNumberKit) (SwiftPM, déclarée dans `Package.swift` et `project.yml`).
+
+## Invariants
+
+- **Sobriété.** L'app tourne en permanence : rien ne tourne au repos (pas de minuteur, pas de surveillance, pas d'observation du presse-papiers, pas de réseau). Ce qui sert à une analyse (modèle IA, métadonnées PhoneNumberKit, détecteurs, liste de contacts de la recherche) est créé à la demande et libéré à la fermeture de la fiche. Seule exception, bornée : tant qu'une fiche est ouverte, `SessionWindowController` (`WindowControllers.swift`) vérifie le presse-papiers toutes les 0,8 s pour proposer un lien LinkedIn copié ; le minuteur s'arrête à la fermeture de la fiche. Tout nouveau minuteur doit suivre ce modèle.
+- **L'IA n'invente rien.** Toute valeur proposée par le modèle passe par `TextTools.isGrounded` contre le texte source avant d'être retenue.
+- **Tout reste sur le Mac.** Le seul accès réseau est `LogoFetcher` : option désactivée par défaut, session éphémère, HTTPS, uniquement le site de l'entreprise (domaine de l'e-mail), jamais un service tiers, domaines personnels ignorés. N'ajouter aucun autre appel réseau (ni télémétrie, ni vérification de mise à jour) sans demande explicite.
+- **Contacts.** Ne lire que les clés de `ContactsService.keys`. Le champ Note est inaccessible (autorisation `com.apple.developer.contacts.notes` réservée par Apple).
+- **Textes d'interface.** Toujours `L10n.t("Texte anglais")` ou `L10n.f(...)` ; la clé est le texte anglais. Après tout ajout : traduire dans `Packaging/Localization/fr.lproj/Localizable.strings`, puis `python3 Scripts/check-l10n.py --fix-en` doit afficher 0 problème.
+- **Commentaires du code en français.**
+- **App non sandboxée** (`Packaging/Recto.entitlements`) : nécessaire pour lire la sélection des autres apps.
+- **Recto et Recto Dev.** Release : « Recto », `com.mguyard.recto`. Debug (Xcode) : « Recto Dev », `com.mguyard.recto.debug`, conçue pour tourner en même temps que la version installée : réglages et autorisations séparés, service « Create Contact with Recto Dev » sur son propre port (`NSPortName`, enregistré par `NSRegisterServicesProvider` dans `AppDelegate`), raccourcis par défaut avec ⌥ en plus (`#if DEBUG` dans `AppSettings`), marteau sur l'icône (`StatusItemController`), pas d'inscription à l'ouverture de session. Le nom vient de `RECTO_DISPLAY_NAME` (`project.yml`) ; `build-app.sh` le remplace par « Recto ». Tout nouveau nom d'app dans `Info.plist` passe par cette variable.
+- **Menu Services.** macOS inscrit chaque copie de `Recto.app` qu'il repère, et chacune ajoute son entrée « Créer un contact avec Recto ». `build-app.sh` ne laisse donc aucune copie dans `dist/` avec `--install` ou `--dmg` : ne pas revenir sur ce comportement. Ne pas laisser traîner de build dans un dossier parcouru par le Finder ou Spotlight.
+- **Version** : uniquement `MARKETING_VERSION` dans `project.yml`.
+- **Projet Xcode** : `Recto.xcodeproj` est généré par `xcodegen` depuis `project.yml` et ignoré par git. Ne jamais le modifier à la main.
+
+## Commandes
+
+```bash
+xcodegen                                                    # régénère Recto.xcodeproj
+xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build
+swift test                                                  # tests de l'analyse
+python3 Scripts/check-l10n.py --fix-en                      # 0 problème attendu
+./Scripts/build-app.sh [--install] [--dmg]                  # app complète (Release)
+./Scripts/release.sh [--draft]                              # publication : voir docs/RELEASING.md
+python3 Scripts/make_icon_layers.py                         # calques de l'icône
+./Scripts/create-signing-cert.sh                            # certificat « Recto Code Signing »
+```
+
+Pour une compilation de vérification, utiliser un `-derivedDataPath` dans le dossier temporaire de session, puis le supprimer : un `Recto.app` laissé sur le disque ajoute une entrée au menu Services.
+
+Schémas : `Recto` (langue du système) et `Recto EN` (interface en anglais). Aperçus SwiftUI : `Sources/Recto/UI/Previews.swift` (`#if DEBUG`).
+
+## Signature et secrets
+
+- La signature locale se déclare dans `Packaging/Local.xcconfig`, **ignoré par git** : ne jamais le commiter ni recopier son contenu (Team ID, identité) dans un fichier suivi.
+- Le certificat « Recto Code Signing » et sa clé privée vivent dans le trousseau du mainteneur. Ne jamais exporter la clé dans le dépôt, un ticket ou un fichier temporaire conservé.
+- Les données d'exemple (`Previews.swift`, documentation, tickets) sont **fictives**. Ne jamais publier un vrai nom, e-mail ou numéro, ni un chemin de la machine du mainteneur.
+
+## Git et GitHub
+
+- **Ne pas commiter ni pousser sans demande.** L'utilisateur relit les changements d'abord.
+- Branche unique : `main`. Les contributions externes arrivent par pull request vers `main`.
+- Messages de commit et titres de PR en **anglais**, au format Conventional Commits (les titres de PR deviennent les lignes des notes de Release) : `<type>: <description>`, types `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `ci`. `semantic-prs.yml` vérifie le titre des PR et pose le label du type ; `.github/release.yml` classe les notes de Release d'après ces labels.
+- Pas de CI de compilation, par choix du mainteneur : ne pas en ajouter sans demande. Les workflows existants ne gèrent que les labels, les titres de PR et les tickets inactifs.
+- **Aucune auto-référence** : pas de `Co-Authored-By: Claude`, pas de mention de l'assistant, dans les commits, PR, tickets ou Releases.
+- `gh` est installé et connecté : c'est le moyen d'accéder à GitHub (tickets, PR, Releases).
+- Demander avant toute action visible de l'extérieur : push, Release, tag, ticket, commentaire, modification d'une Release existante.
+
+## Vérifier
+
+Les affirmations se vérifient, elles ne s'énoncent pas : lire le code, lancer la commande. Avant de dire qu'un changement est terminé : la compilation passe, `swift test` passe, `check-l10n.py` affiche 0 problème si des textes ont changé, et le README est à jour si le changement est visible par l'utilisateur. Ce qui n'a pas pu être testé dans l'app se dit explicitement.

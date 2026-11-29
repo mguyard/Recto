@@ -1,206 +1,216 @@
-# Recto
+<p align="center">
+  <img src="Packaging/Icon/AppIcon.svg" width="160" alt="Recto icon" />
+</p>
 
-Sélectionnez une signature, une carte de visite ou une liste de participants n'importe où sur le Mac : Recto en tire une fiche contact prête à vérifier, puis l'enregistre dans Contacts.
+<h1 align="center">Recto</h1>
 
-L'analyse se fait entièrement sur le Mac, avec Apple Intelligence (modèle embarqué) et Vision pour la lecture des images.
+<p align="center">
+  <strong>Select an email signature, a business card or a list of attendees:<br />
+  Recto turns it into a contact card, ready to check.</strong>
+</p>
 
-## Ce que fait l'app
+<p align="center">
+  🇬🇧 <strong>English</strong> · 🇫🇷 <a href="README.fr.md">Français</a>
+</p>
 
-- **Captures**
-  - Sélection de texte dans n'importe quelle app, via un raccourci global (⌃⌘C par défaut) ou le menu Services du clic droit.
-  - Zone de l'écran, lue par OCR (⌃⌘X).
-  - Carte de visite photographiée avec l'iPhone (Caméra de continuité).
-  - Presse-papiers, et glisser-déposer de texte, d'une image, d'un PDF ou d'une vCard sur l'icône de la barre des menus.
-- **Analyse**
-  - Une analyse locale instantanée trouve les e-mails, numéros, liens et adresses.
-  - Apple Intelligence affine ensuite noms, postes, services, sociétés et adresses. Les champs se remplissent en direct, sous un halo animé.
-  - Garde-fou : une valeur proposée par l'IA n'est retenue que si elle figure vraiment dans le texte.
-- **Plusieurs personnes** dans une même sélection (fil d'e-mails, liste de participants) : une fiche par personne, à cocher ou décocher avant l'enregistrement.
-- **Téléphones**
-  - Format international (+33 6 12 34 56 78) en option.
-  - Pays déduit, dans l'ordre : indicatif présent, pays de l'adresse, domaine (.fr, .de…), puis pays par défaut.
-  - Le type de ligne (mobile ou fixe) est reconnu.
-- **Fiche**
-  - Les champs affichés suivent un modèle modifiable dans les Réglages, parmi tous les champs de Contacts.
-  - « Ajouter un champ » ajoute n'importe quel autre champ à la volée.
-- **Destination**
-  - Compte par défaut (uniquement ceux déjà configurés dans Contacts), modifiable sur chaque fiche.
-  - Groupe par défaut pour chaque compte qui gère les groupes. Ce n'est pas le cas d'Exchange sur macOS : l'option y est grisée.
-- **Doublons** : un contact existant est repéré par son e-mail, son téléphone ou son nom. La fusion détaillée montre chaque changement (ancien → nouveau) avec une case à cocher.
-- **Extras**
-  - Date « Ajouté depuis Outlook » sur la fiche.
-  - Logo de l'entreprise comme photo, récupéré uniquement sur son propre site (désactivé par défaut).
-  - Bouton « Chercher sur LinkedIn » : quand vous copiez ensuite le lien du profil, Recto propose de l'ajouter.
-  - Nettoyage des noms en majuscules et des civilités.
-- **Recherche rapide** : un clic sur l'icône (ou ⌃⌘K) ouvre la recherche dans vos contacts, avec actions appeler, message, e-mail et copier.
-- **Langues** : interface en anglais et en français, qui suit la langue du système ou celle choisie dans les Réglages.
+<p align="center">
+  <a href="https://github.com/mguyard/Recto/releases/latest"><img src="https://img.shields.io/github/v/release/mguyard/Recto?label=version&color=6D55F0" alt="Latest version" /></a>
+  <a href="https://github.com/mguyard/Recto/releases/latest"><img src="https://img.shields.io/github/release-date/mguyard/Recto?label=released&color=6D55F0" alt="Latest release date" /></a>
+  <a href="https://github.com/mguyard/Recto/releases"><img src="https://img.shields.io/github/downloads/mguyard/Recto/total?label=downloads&color=6D55F0" alt="Downloads" /></a>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-26%20Tahoe%2B-5A86FF?logo=apple&logoColor=white" alt="macOS 26 Tahoe or later" />
+  <img src="https://img.shields.io/badge/chip-Apple%20Silicon-5A86FF" alt="Mac with Apple silicon" />
+  <img src="https://img.shields.io/github/languages/top/mguyard/Recto?color=F05138&logo=swift&logoColor=white" alt="Main language" />
+  <img src="https://img.shields.io/badge/AI-100%25%20on%20your%20Mac-A447D6" alt="Fully on-device analysis" />
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/mguyard/Recto?color=A447D6" alt="GPL-3.0 license" /></a>
+</p>
+<p align="center">
+  <a href="https://github.com/mguyard/Recto/issues?q=is%3Aissue+is%3Aopen+label%3Abug"><img src="https://img.shields.io/github/issues-search/mguyard/Recto?query=is%3Aissue%20is%3Aopen%20label%3Abug&label=open%20bugs&color=d73a4a" alt="Open bugs" /></a>
+  <a href="https://github.com/mguyard/Recto/issues"><img src="https://img.shields.io/github/issues/mguyard/Recto?label=issues" alt="Open issues" /></a>
+  <a href="https://github.com/mguyard/Recto/pulls"><img src="https://img.shields.io/github/issues-pr/mguyard/Recto?label=PRs" alt="Open pull requests" /></a>
+  <a href="https://github.com/mguyard/Recto/commits/main"><img src="https://img.shields.io/github/last-commit/mguyard/Recto?label=last%20commit" alt="Last commit" /></a>
+</p>
 
-## Sobriété
+<p align="center">
+  <a href="https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg">
+    <img src="https://img.shields.io/badge/Download-Recto.dmg-6D55F0?style=for-the-badge&logo=apple&logoColor=white" alt="Download Recto.dmg" />
+  </a>
+  <br />
+  <sub>Latest version · <a href="https://github.com/mguyard/Recto/releases">All versions and what's new</a></sub>
+</p>
 
-Au repos, Recto n'a ni minuteur, ni surveillance, ni accès réseau : seulement l'icône et les raccourcis en attente.
+---
 
-Tout ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche : modèle IA, métadonnées téléphoniques, détecteurs, liste de contacts de la recherche, fenêtres et animations.
+Recto lives in the menu bar. Select text in any app (an email, a web page, a PDF) and press **⌃⌘C**: a contact card opens, already filled in. You check it, you save it, it's in Contacts.
 
-## Prérequis
+The analysis runs **entirely on your Mac**, with Apple Intelligence and macOS text recognition. Nothing is sent over the internet.
 
-- Mac avec puce Apple (M1 ou plus récent), macOS 26 Tahoe ou plus récent.
-- Apple Intelligence activé (Réglages Système › Apple Intelligence et Siri). Sans lui, Recto fonctionne avec ses seules règles locales.
-- Xcode 26, ou plus récent, installé depuis l'App Store. Une fois installé, lancez :
-  ```bash
-  sudo xcode-select -s /Applications/Xcode.app
-  ```
+The interface is available in English and French.
 
-## Compiler et installer
+<p align="center">
+  <img src="docs/images/card-en.png" width="380" alt="A contact card filled in by Recto from an email signature: name, job title, department and company, ready to save to Contacts" />
+  <img src="docs/images/people-en.png" width="380" alt="An email header with four people: Recto found four people and offers to save four contacts" />
+</p>
 
-```bash
-cd Recto
-./Scripts/build-app.sh --install
-```
+## Contents
 
-Le script compile, assemble `Recto.app`, la signe, l'installe dans `~/Applications`, puis la lance. Au premier lancement, la fenêtre des autorisations s'ouvre :
+- [Installation](#installation)
+- [Getting started](#getting-started)
+- [Features](#features)
+- [Shortcuts](#shortcuts)
+- [Settings](#settings)
+- [Privacy](#privacy)
+- [Troubleshooting](#troubleshooting)
+- [Updating or uninstalling](#updating-or-uninstalling)
+- [Contributing](#contributing)
 
-1. **Accessibilité** : pour lire le texte sélectionné dans les autres apps.
-2. **Contacts** : pour enregistrer les fiches, lister comptes et groupes, et repérer les doublons.
-3. **Enregistrement de l'écran** : demandé seulement à la première capture de zone.
+## Installation
 
-### Signature et autorisations
+**Requirements:** a Mac with Apple silicon (M1 or later) running macOS 26 Tahoe or later. Apple Intelligence is recommended (System Settings › Apple Intelligence & Siri); without it, Recto works with its local analysis only.
 
-Sans certificat, l'app est signée localement (ad hoc). macOS peut alors redemander l'accès Accessibilité après chaque recompilation : retirez Recto de la liste dans Réglages Système, puis ajoutez-le à nouveau.
+1. [Download `Recto.dmg`](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), open it and drag **Recto** onto the **Applications** folder.
+2. Open Recto. macOS blocks it the first time, because the app is not notarized by Apple:
+   open **System Settings › Privacy & Security**, scroll down to the message about Recto and click **Open Anyway**. You only need to do this once.
+3. The Recto icon appears in the menu bar, at the top of the screen. The app has no Dock icon.
 
-Avec un certificat **Apple Development**, l'autorisation est conservée d'un build à l'autre. Il est gratuit : Xcode › Réglages › Comptes, ajoutez votre compte Apple, puis « Manage Certificates » › « + ». Le script le détecte automatiquement.
-
-### Menu Services
-
-Si « Créer un contact avec Recto » n'apparaît pas dans le clic droit › Services, activez-le dans Réglages Système › Clavier › Raccourcis clavier › Services › Texte.
-
-## Créer un .dmg d'installation
-
-```bash
-./Scripts/build-app.sh --dmg
-```
-
-Le script produit `dist/Recto-1.0.dmg`. À l'ouverture, la fenêtre montre `Recto.app` à côté d'un raccourci vers Applications : on installe en glissant l'app dessus, comme n'importe quelle app Mac. Le numéro de version vient de `CFBundleShortVersionString` dans `Packaging/Info.plist`. Les options se combinent : `--dmg --install` crée le .dmg et installe l'app sur ce Mac.
-
-**Sur un autre Mac**, tout dépend du certificat utilisé pour signer :
-
-- **Sans certificat, ou avec Apple Development** : macOS bloque l'app au premier lancement. Pour l'autoriser, il faut ouvrir Réglages Système › Confidentialité et sécurité, puis cliquer sur « Ouvrir quand même ». C'est suffisant pour vos propres Mac.
-- **Avec Developer ID** (Apple Developer Program, 99 €/an) et notarisation : l'app s'ouvre sans aucun avertissement, sur n'importe quel Mac.
-
-Pour notariser, enregistrez une seule fois vos identifiants dans le trousseau :
+**With [Homebrew](https://brew.sh):**
 
 ```bash
-xcrun notarytool store-credentials recto --apple-id vous@exemple.com --team-id ABCDE12345
+brew install --cask mguyard/tap/recto
 ```
 
-Puis lancez :
+Step 2 still applies the first time you open it.
 
-```bash
-NOTARY_PROFILE=recto ./Scripts/build-app.sh --dmg
-```
+> [!NOTE]
+> Recto is signed, but not notarized by Apple (notarization requires a paid membership). That is what triggers the warning the first time you open it.
 
-Le script signe alors avec le certificat Developer ID, envoie le .dmg à Apple, attend la validation et y agrafe le ticket de notarisation.
+## Getting started
 
-### Publier une Release GitHub
+When it first opens, Recto shows its settings, on the **Permissions** tab. Three permissions are useful:
 
-1. Augmentez `MARKETING_VERSION` dans `project.yml`, puis commitez et poussez sur `main`.
-2. Lancez :
-
-   ```bash
-   ./Scripts/release.sh            # ou --draft pour relire la Release avant de la publier
-   ```
-
-Le script vérifie que `main` est propre et à jour, et qu'un certificat est disponible. Il construit le .dmg avec `build-app.sh --dmg`, crée le tag `v<version>` et publie la Release avec le .dmg en pièce jointe. Les notes contiennent les instructions d'installation (« Ouvrir quand même », puisque l'app n'est pas notarisée), l'empreinte SHA-256 du .dmg et la liste des changements générée par GitHub. Il faut [GitHub CLI](https://cli.github.com) connecté (`gh auth login`).
-
-## Icône Liquid Glass (Icon Composer)
-
-L'icône existe en deux versions :
-
-- **`Packaging/AppIcon.icon`** : la version Liquid Glass, avec les reflets et les variantes sombre, teintée et transparente de macOS 26. Le script la compile avec `actool` (fourni avec Xcode) et l'intègre à l'app dans `Assets.car`.
-- **`Packaging/AppIcon.icns`** : la version classique, toujours incluse en secours.
-
-Pour retoucher l'icône Liquid Glass, ouvrez `Packaging/AppIcon.icon` dans Icon Composer. L'outil est livré avec Xcode 26 ; on le trouve aussi dans Xcode › Open Developer Tool. Enregistrez, puis relancez le script.
-
-Les calques séparés sont dans `Packaging/Icon/Layers/`. Ils servent si vous préférez repartir de zéro dans Icon Composer. Chaque SVG fait 1024 × 1024 et place déjà son dessin au bon endroit : importez-les sans les déplacer.
-
-| Groupe (de haut en bas) | Calques | Réglages conseillés |
+| Permission | What it is for | When |
 |---|---|---|
-| Sparkles | `sparkles.svg` | Liquid Glass activé, ombre chromatique, translucidité 40 % |
-| Card | `selection.svg`, `details.svg`, `card.svg` | éclairage combiné, ombre naturelle, translucidité 15 % |
-| Background text | `text-lines.svg` | opacité 16 %, sans ombre |
+| **Accessibility** | Read the text selected in other apps when you press the shortcut. | Required |
+| **Contacts** | Save cards, list your accounts and groups, find duplicates. | Required |
+| **Screen Recording** | Read an area of the screen (OCR). After allowing it, quit and reopen Recto. | Only for screen area capture |
 
-Fond :
+Then:
 
-- **Clair** : dégradé linéaire de `#5A86FF` (en haut à gauche) à `#9B49DD` (en bas à droite).
-- **Sombre** : dégradé de `#26306E` à `#4A2366`.
+1. Select an email signature, for example.
+2. Press **⌃⌘C** (or right-click › **Services › Create Contact with Recto**).
+3. The card opens and fills in live. Fix anything if needed, pick the account and group, then save.
 
-Pour regénérer les calques et `AppIcon.icon` depuis le code, lancez `python3 Scripts/make_icon_layers.py`. Le dessin source complet est `Packaging/Icon/AppIcon.svg`.
+From then on, Recto opens automatically when your Mac starts. To prevent this, uncheck **Open at login** in **Settings › General**.
 
-## Tester dans Xcode
+## Features
 
-Le projet Xcode est décrit dans `project.yml` et généré par [XcodeGen](https://github.com/yonaskolb/XcodeGen) :
+### Capture
 
-```bash
-brew install xcodegen      # une seule fois
-cd Recto
-xcodegen                   # crée Recto.xcodeproj
-open Recto.xcodeproj
-```
+- **Selected text** in any app, with the shortcut or from the Services menu (right-click).
+- **An area of the screen**, read by text recognition: ideal for an image, a video or an app that doesn't let you select text.
+- **A business card photographed with your iPhone** (Continuity Camera), from the Recto menu.
+- **The clipboard**, and **drag and drop** of text, an image, a PDF or a vCard onto the menu bar icon.
 
-Ensuite, ⌘R compile et lance l'app sous le débogueur. Points d'arrêt, console et Instruments (mémoire, CPU) fonctionnent comme pour n'importe quelle app.
+### Analysis
 
-- **Schéma « Recto »** : l'interface suit la langue du système.
-- **Schéma « Recto EN »** : l'interface est forcée en anglais, pour vérifier les traductions.
-- **Aperçus** : ouvrez `Sources/Recto/UI/Previews.swift`, puis le canvas (⌥⌘↩). Chaque écran s'affiche avec des données d'exemple, sans lancer l'app ni toucher à vos contacts : fiche analysée, analyse en cours, plusieurs personnes, doublon, LinkedIn, recherche, réglages, iPhone.
+- An instant local analysis first finds emails, phone numbers, links and addresses.
+- Apple Intelligence then refines names, job titles, departments, companies and addresses: the fields fill in live.
+- **Safeguard:** a value suggested by the AI is kept only if it really appears in the text. Recto doesn't make anything up.
+- **Several people** in one selection (an email thread, a list of attendees): one card per person, to check or uncheck before saving.
 
-Bon à savoir :
+### Card and saving
 
-- **Identifiant distinct.** La version lancée depuis Xcode s'appelle `com.mguyard.recto.debug`. Elle a ses propres réglages et ses propres autorisations macOS. Elle ne s'inscrit pas non plus à l'ouverture de session. Quittez la version installée pendant vos tests : deux Recto ouverts se disputent les mêmes raccourcis clavier.
-- **Pas d'icône dans le Dock.** C'est une app de barre des menus : cherchez son icône en haut de l'écran. Le bouton Stop de Xcode la quitte.
-- **Signature.** Par défaut, l'app est signée localement. Elle se lance sans compte développeur, mais macOS redemande l'accès Accessibilité après chaque compilation. Pour garder les autorisations, signez avec un certificat et déclarez-le dans `Packaging/Local.xcconfig` (ignoré par git), puis relancez `xcodegen` :
+- **Phone numbers** recognized (mobile or landline), with the country deduced from the calling code, the address, the domain (.fr, .de…) or your default country. International format (+33 6 12 34 56 78) as an option.
+- **Fields** shown according to a template you choose; "Add Field" adds any other Contacts field.
+- **Default account and group**, which you can change on each card. Only accounts already set up in Contacts are offered.
+- **Duplicates** found by email, phone or name. The merge view shows every change (old → new), to approve one by one.
+- **Extras:** cleanup of names in capitals and of honorifics, an "Added from…" date with the source app, the company logo as contact photo (off by default), a "Search on LinkedIn" button.
 
-  ```
-  CODE_SIGN_STYLE = Manual
-  CODE_SIGN_IDENTITY = Recto Code Signing
-  DEVELOPMENT_TEAM =
-  ```
+### Quick search
 
-  `Recto Code Signing` est un certificat auto-signé, gratuit, rangé dans le trousseau de session. `Scripts/build-app.sh` l'utilise aussi, à défaut d'un certificat Developer ID ou Apple Development.
+**⌃⌘K**, or a click on the icon, opens a search in your contacts, with call, message, email and copy actions.
 
-  - **Sa clé privée ne va jamais dans git**, même privé : toute app signée avec elle hériterait de l'autorisation Accessibilité donnée à Recto.
-  - **Sauvegarde et changement de Mac** : Trousseaux d'accès › « Mes certificats » › clic droit sur « Recto Code Signing » › Exporter, au format `.p12` avec un mot de passe solide. Rangez ce fichier dans un gestionnaire de mots de passe. Sur un autre Mac : double-clic sur le `.p12`, puis dans Trousseaux d'accès, double-clic sur le certificat › Se fier › Signature de code : « Toujours approuver ».
-  - **Perdu ?** Un nouveau certificat donne une nouvelle identité : chacun devra autoriser à nouveau l'Accessibilité, une fois.
-- **Modifier le projet.** Changez `project.yml`, pas `Recto.xcodeproj`, puis relancez `xcodegen`. Les fichiers Swift ajoutés dans `Sources/Recto` sont repris automatiquement.
+## Shortcuts
 
-Pour une simple vérification de compilation, sans XcodeGen, vous pouvez aussi ouvrir `Package.swift` dans Xcode. Le binaire obtenu n'est toutefois pas une vraie app (ni Info.plist, ni traductions, ni icône) : l'accès à Contacts et le menu Services ne marcheront pas. Pour tester l'app complète, utilisez `Recto.xcodeproj` ou `./Scripts/build-app.sh --install`.
+| Action | Default shortcut |
+|---|---|
+| Analyze selection | **⌃⌘C** |
+| Capture screen area | **⌃⌘X** |
+| Search contacts | **⌃⌘K** |
 
-## Développement
+You can change all three in **Settings › General**.
 
-```
-Sources/Recto/
-  App/        lancement, contrôleur central, réglages, traductions
-  Analysis/   règles locales, Apple Intelligence, téléphones, pays
-  Capture/    raccourcis globaux, lecture de la sélection, OCR
-  Contacts/   comptes, groupes, doublons, fusion, logo
-  Model/      brouillon de fiche, catalogue de champs
-  UI/         fiche, recherche, réglages, effets, aperçus Xcode
-Packaging/    Info.plist, droits, signature (.xcconfig), icônes (.icon et .icns), traductions
-Scripts/      build-app.sh, check-l10n.py, make_icon_layers.py
-project.yml   description du projet Xcode (XcodeGen)
-Package.swift paquet Swift, utilisé par build-app.sh
-```
+On the menu bar icon: a **click** opens the search, a **right-click** opens the menu (scan with iPhone, analyze clipboard, new empty card, settings…), and you can **drop** text, an image, a PDF or a vCard onto it.
 
-La version de l'app se règle à un seul endroit : `MARKETING_VERSION` dans `project.yml`. Xcode comme `build-app.sh` la reprennent.
+## Settings
 
-### Traductions
+| Tab | What you set there |
+|---|---|
+| **General** | Shortcuts, Apple Intelligence and its maximum analysis time, open at login, interface language (English or French). |
+| **Contacts** | Default account and group, phone number format and default country, name cleanup, "Added from" date, company logo. |
+| **Fields** | The fields always shown on a new card. |
+| **Permissions** | The status of each macOS permission, with a button to grant it. |
 
-Les textes de l'interface sont dans `Packaging/Localization/<langue>.lproj/Localizable.strings`. La clé est le texte anglais du code (`L10n.t("…")`). Après avoir ajouté un texte, vérifiez qu'il est bien traduit :
+## Privacy
 
-```bash
-python3 Scripts/check-l10n.py --fix-en
-```
+- **Everything stays on your Mac.** The analysis uses the on-device Apple Intelligence model and macOS text recognition. No text and no contact is sent anywhere.
+- **No network access, except one option.** Only the "company logo" option, off by default, downloads a logo, and only from the company's own website (the domain of its email address). Personal domains such as gmail.com are ignored.
+- **No analytics, no telemetry**, no background update check.
+- **Lightweight:** when idle, Recto runs no timer and watches nothing. What an analysis needs is created on demand and released when the card closes.
+- **Contacts:** Recto reads only the fields it needs. The Note field is not accessible (Apple reserves it for apps with a special entitlement).
 
-Pour ajouter une langue, copiez `fr.lproj` (par exemple en `de.lproj`), traduisez les valeurs, puis ajoutez le code de la langue dans `CFBundleLocalizations` de `Packaging/Info.plist`.
+## Troubleshooting
 
-### Note sur les notes
+<details>
+<summary><strong>"Create Contact with Recto" is missing from the Services menu</strong></summary>
 
-Le champ Note de Contacts n'est pas géré : Apple le réserve aux apps disposant d'une autorisation spéciale (`com.apple.developer.contacts.notes`).
+Enable it in **System Settings › Keyboard › Keyboard Shortcuts › Services › Text**. If it isn't listed there either, quit and reopen Recto, then log out and back in.
+</details>
+
+<details>
+<summary><strong>The service appears twice</strong></summary>
+
+macOS adds an entry for each copy of `Recto.app` on your disk. Delete the extra copies (in Downloads, for example, or an old version still in a mounted disk image), then log out and back in.
+</details>
+
+<details>
+<summary><strong>The shortcut does nothing</strong></summary>
+
+Check that Recto is allowed in **System Settings › Privacy & Security › Accessibility**. After an update, macOS may ask for this permission again: remove Recto from the list with "−", then add it back. Also check that no other app uses the same shortcut; you can change it in **Settings › General**.
+</details>
+
+<details>
+<summary><strong>Names and job titles are less accurate</strong></summary>
+
+Apple Intelligence is probably unavailable: check that it is turned on in **System Settings › Apple Intelligence & Siri** and that its model has finished downloading. The **General** tab of Recto's settings shows whether it is available. Without it, emails, phone numbers and addresses stay reliable.
+</details>
+
+<details>
+<summary><strong>Screen area capture shows a blank screen</strong></summary>
+
+Allow Recto in **System Settings › Privacy & Security › Screen Recording**, then quit and reopen Recto.
+</details>
+
+Something else? [Open an issue](https://github.com/mguyard/Recto/issues/new/choose).
+
+## Updating or uninstalling
+
+**Updating:** with Homebrew, run `brew upgrade`. Otherwise, download the [latest version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quit Recto (menu › Quit Recto) and replace the app in Applications. Recto doesn't check for updates itself: watch the [releases](https://github.com/mguyard/Recto/releases) (*Watch › Custom › Releases* on GitHub) to be notified.
+
+**Uninstalling:** with Homebrew, `brew uninstall --zap --cask recto` removes the app and its settings; then do step 3 below. Otherwise:
+
+1. In Recto's settings, uncheck **Open at login**, then quit Recto.
+2. Move `Recto.app` to the Trash.
+3. Remove Recto from **System Settings › Privacy & Security**: Accessibility, Contacts and Screen Recording.
+4. To also erase its settings, run in Terminal: `defaults delete com.mguyard.recto`
+
+The contacts you saved stay in Contacts.
+
+## Contributing
+
+Bug reports and ideas are welcome, in English or French: [open an issue](https://github.com/mguyard/Recto/issues/new/choose). To build the app or propose a change, read the [contributing guide](CONTRIBUTING.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+Recto is released under the [GNU GPL v3](LICENSE).

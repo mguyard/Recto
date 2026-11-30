@@ -61,8 +61,8 @@ sed -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/" \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$BUILD_NUMBER/" \
     -e "s/\$(MARKETING_VERSION)/$VERSION/" \
     -e "s/\$(RECTO_DISPLAY_NAME)/$APP_NAME/g" \
-    Packaging/Info.plist > "$APP/Contents/Info.plist"
     -e "s/\$(EXECUTABLE_NAME)/$APP_NAME/" \
+    Packaging/Info.plist > "$APP/Contents/Info.plist"
 if grep -q '\$(' "$APP/Contents/Info.plist"; then
     fail "Variable non remplacée dans Info.plist : $(grep -o '\$([A-Z_]*)' "$APP/Contents/Info.plist" | head -1)"
 fi

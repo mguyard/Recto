@@ -43,6 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? SMAppService.mainApp.register()
             #endif
             AppController.shared.openOnboarding()
+        } else if let raw = settings.onboardingResumePage, let page = OnboardingModel.Page(rawValue: raw) {
+            // Recto s'est arrêté pendant la présentation (relance demandée par macOS après
+            // l'autorisation d'enregistrement de l'écran) : elle reprend à la même page.
+            AppController.shared.openOnboarding(at: page)
         }
     }
 

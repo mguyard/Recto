@@ -98,6 +98,12 @@ final class OnboardingModel {
         go(to: following)
     }
 
+    /// Reprise après une relance : les pages précédentes comptent comme vues.
+    func start(at target: Page) {
+        page = target
+        visited = Set(Page.allCases.filter { $0.rawValue <= target.rawValue })
+    }
+
     func back() {
         if let previous = Page(rawValue: page.rawValue - 1) { go(to: previous) }
     }
@@ -236,14 +242,15 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let model = OnboardingModel()
     var onClose: (() -> Void)?
 
-    override init() {
+    init(startPage: OnboardingModel.Page = .welcome) {
         window = NSWindow(
             contentRect: NSRect(origin: .zero, size: OnboardingView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: false
         )
         super.init()
-        window.title = OnboardingModel.Page.welcome.title
+        model.start(at: startPage)
+        window.title = startPage.title
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -254,8 +261,17 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         window.contentView = hosting
         window.center()
         window.delegate = self
-        model.onFinish = { [weak self] in self?.window.close() }
-        model.onPageChange = { [weak self] page in self?.window.title = page.title }
+        model.onFinish = { [weak self] in
+            AppSettings.shared.onboardingResumePage = nil
+            self?.window.close()
+        }
+        model.onPageChange = { [weak self] page in
+            self?.window.title = page.title
+            AppSettings.shared.onboardingResumePage = page.rawValue
+        }
+        // Mémorisée tant que la fenêtre est ouverte : si Recto s'arrête (relance demandée
+        // par macOS), la présentation reprend ici. Seule une fermeture par l'utilisateur l'efface.
+        AppSettings.shared.onboardingResumePage = startPage.rawValue
     }
 
     func show() {
@@ -266,6 +282,13 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         // Au retour des Réglages Système, une autorisation a pu changer.
         DispatchQueue.main.async { [weak self] in self?.model.refresh() }
+    }
+
+    /// Fermeture par l'utilisateur (bouton de la fenêtre, ⌘W) : la présentation ne reprendra pas.
+    /// Pas dans `windowWillClose`, aussi appelé quand Recto quitte : la page doit alors rester.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        AppSettings.shared.onboardingResumePage = nil
+        return true
     }
 
     func windowWillClose(_ notification: Notification) {

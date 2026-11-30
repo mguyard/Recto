@@ -66,6 +66,7 @@ final class AppSettings: ObservableObject {
         static let shortcuts = "shortcuts"
         static let interfaceLanguage = "interfaceLanguage"
         static let didOnboard = "didOnboard"
+        static let onboardingResumePage = "onboardingResumePage"
         static let recentContactIDs = "recentContactIDs"
         static let defaultGroups = "defaultGroups"
         static let autoCheckUpdates = "autoCheckUpdates"
@@ -87,6 +88,16 @@ final class AppSettings: ObservableObject {
     /// "system", "en" ou "fr".
     @Published var interfaceLanguage: String { didSet { applyInterfaceLanguage() } }
     @Published var didOnboard: Bool { didSet { defaults.set(didOnboard, forKey: Key.didOnboard) } }
+    /// Page de la présentation affichée quand Recto s'est arrêté pendant celle-ci (macOS demande
+    /// de relancer l'app après l'autorisation d'enregistrement de l'écran) : elle reprend à cette
+    /// page au lancement suivant. `nil` quand la présentation a été fermée.
+    var onboardingResumePage: Int? {
+        get { defaults.object(forKey: Key.onboardingResumePage) as? Int }
+        set {
+            if let newValue { defaults.set(newValue, forKey: Key.onboardingResumePage) }
+            else { defaults.removeObject(forKey: Key.onboardingResumePage) }
+        }
+    }
     /// Recherche automatique des nouvelles versions (UpdateChecker).
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) } }
     /// Groupe par défaut pour chaque compte : [identifiant du compte : identifiant du groupe].

@@ -129,9 +129,16 @@ struct AppleIntelligenceHalo: View {
 
 // MARK: - Fond
 
-/// Fond d'écran de la présentation : un dégradé maillé qui ondule lentement. Il ne tourne
+/// Fond d'écran de la présentation : des taches de couleur qui ondulent lentement. Il ne tourne
 /// que tant que la fenêtre est ouverte, et reste fixe si « Réduire les animations » est activé.
 /// Fixe dans la fenêtre de réglages (`animated: false`), qui peut rester ouverte longtemps.
+///
+/// Pas de `MeshGradient` : rendu par Metal, il réservait environ 80 Mo de mémoire graphique dès
+/// l'ouverture des réglages ou de la présentation, même fixe (Recto montait à 140 Mo, contre
+/// 44 Mo au plus aujourd'hui). Neuf dégradés radiaux, un par couleur, centrés sur les mêmes
+/// points que la grille de l'ancien maillage, sur la couleur du centre, donnent un rendu très proche.
+/// Celui du centre est dessiné en dernier, pour garder la tache centrale du maillage.
+/// 12 images par seconde suffisent : le mouvement est lent.
 struct OnboardingWallpaper: View {
     var animated = true
     @Environment(\.colorScheme) private var scheme
@@ -139,13 +146,28 @@ struct OnboardingWallpaper: View {
 
     var body: some View {
         let still = reduceMotion || !animated
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still)) { context in
-            let t = still ? 0 : context.date.timeIntervalSinceReferenceDate
-            MeshGradient(width: 3, height: 3, points: points(at: t), colors: colors)
+        GeometryReader { proxy in
+            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: still)) { context in
+                let t = still ? 0 : context.date.timeIntervalSinceReferenceDate
+                let radius = max(proxy.size.width, proxy.size.height) * 0.5
+                let colors = colors
+                let points = points(at: t)
+                ZStack {
+                    colors[4]
+                    ForEach(Self.drawingOrder, id: \.self) { index in
+                        RadialGradient(colors: [colors[index], colors[index].opacity(0)],
+                                       center: UnitPoint(x: CGFloat(points[index].x), y: CGFloat(points[index].y)),
+                                       startRadius: 0, endRadius: radius)
+                    }
+                }
+            }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
+
+    /// Indices de la grille 3 × 3, le centre (4) en dernier.
+    private static let drawingOrder = [0, 1, 2, 3, 5, 6, 7, 8, 4]
 
     private var colors: [Color] {
         let light: [UInt32] = [0xC9D8FF, 0xE4D2FF, 0xFFD3E6, 0xBEE5FF, 0xF6F3FF, 0xE8D6FF, 0xC6F1E6, 0xD9DDFF, 0xFFE2D2]

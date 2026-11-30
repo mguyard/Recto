@@ -41,6 +41,7 @@ final class ContactSearchModel {
     /// Charge les contacts à l'ouverture du panneau (quelques dizaines de ms).
     func prepare() {
         selectedIndex = 0
+        SaveHistory.shared.dropIfDeleted()
         reload()
         // Panneau ouvert seulement : un enregistrement annulé depuis le panneau, ou une fiche
         // modifiée ailleurs, s'y reflète aussitôt (sinon la liste garde une fiche supprimée).

@@ -38,4 +38,12 @@ final class SaveHistory {
     func clear() {
         last = nil
     }
+
+    /// Fiches supprimées depuis l'enregistrement (dans l'app Contacts, par exemple) : il n'y a
+    /// plus rien à annuler. Vérifié à l'ouverture du panneau, car macOS ne signale pas à Recto
+    /// les suppressions faites dans une autre app.
+    func dropIfDeleted() {
+        guard let last, !last.entries.contains(where: { ContactsService.shared.snapshot($0.identifier) != nil }) else { return }
+        self.last = nil
+    }
 }

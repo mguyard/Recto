@@ -78,7 +78,9 @@ private struct ContinuityCameraButton: NSViewRepresentable {
     }
 }
 
-final class ImportButton: NSButton, NSServicesMenuRequestor {
+/// AppKit livre la photo de Continuity Camera sur le fil principal : la conformité
+/// à `NSServicesMenuRequestor` est donc isolée au fil principal, comme le bouton.
+final class ImportButton: NSButton, @MainActor NSServicesMenuRequestor {
     var onImage: ((NSImage) -> Void)?
 
     override var acceptsFirstResponder: Bool { true }

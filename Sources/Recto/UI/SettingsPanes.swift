@@ -80,7 +80,9 @@ struct GeneralPane: View {
     static func relaunch() {
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
+        // Réponse livrée hors du fil principal : la closure ne doit pas hériter de l'isolement
+        // de la vue (contrôle à l'exécution du mode Swift 6), d'où le relais vers le fil principal.
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { @Sendable _, _ in
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }

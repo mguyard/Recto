@@ -45,6 +45,18 @@ struct AIPhone {
     var kind: String
 }
 
+extension AIPerson.PartiallyGenerated {
+    /// Valeurs détachées du modèle, pour la fusion (AIMerge).
+    var values: AIPersonValues {
+        AIPersonValues(
+            givenName: givenName, familyName: familyName, jobTitle: jobTitle,
+            department: department, organization: organization, emails: emails,
+            phones: phones?.map { AIPhoneValues(number: $0.number, kind: $0.kind) },
+            street: street, postalCode: postalCode, city: city, country: country
+        )
+    }
+}
+
 // MARK: - Extraction
 
 enum AIAvailability: Equatable {

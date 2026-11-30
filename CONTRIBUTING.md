@@ -29,6 +29,7 @@ Then:
 git clone https://github.com/mguyard/Recto.git
 cd Recto
 xcodegen                   # creates Recto.xcodeproj from project.yml
+git config core.hooksPath .githooks   # runs Scripts/check.sh before each push
 open Recto.xcodeproj
 ```
 
@@ -78,6 +79,7 @@ Good to know:
 
   The name comes from the `RECTO_DISPLAY_NAME` build setting (`project.yml`), used by `Info.plist`. Production builds (Release, `build-app.sh`) stay "Recto".
 - **No Dock icon.** It is a menu bar app: its icon is at the top of the screen. Xcode's Stop button quits it.
+- **Shortcuts actions.** The Shortcuts app only lists the actions of an app installed in `/Applications` or `~/Applications`. To test them, copy the build to `~/Applications/Recto Dev.app` (a different name, so it doesn't replace Recto), open it once, then search for "Recto" in the Shortcuts action library. Delete the copy afterwards: each copy adds its own entry to the Services menu.
 - **Opening `Package.swift`** in Xcode allows a simple build check, but the resulting binary is not a real app (no Info.plist, no translations, no icon): Contacts and the Services menu do not work.
 
 From the command line:
@@ -88,13 +90,26 @@ xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build
 
 ## Tests
 
-The tests cover the analysis: local rules, the AI safeguard, phone numbers, countries. They use [Swift Testing](https://developer.apple.com/documentation/testing) and run with SwiftPM, without launching the app or touching your contacts:
+The tests cover the analysis: local rules, the AI safeguard and the merge with the local rules, contact QR codes, phone numbers, countries, and a set of sample signatures. They use [Swift Testing](https://developer.apple.com/documentation/testing) and run with SwiftPM, without launching the app or touching your contacts:
 
 ```bash
 swift test
 ```
 
-They are in `Tests/RectoTests/`. A bug fix in the analysis comes with a test that reproduces the bug. **Examples are always fictitious**: made-up names, e-mails, numbers and addresses.
+They are in `Tests/RectoTests/`. A bug fix in the analysis comes with a test that reproduces the bug.
+
+**Sample signatures.** `Tests/RectoTests/Signatures/` holds one fictitious signature per `.txt` file (France, Belgium, Switzerland, Germany, UK, US, Spain, Italy, attendee list). `SignatureCorpusTests.swift` runs each through the local analysis and checks the expected result: to add one, drop the file, then describe what you expect in `expectations`. A signature that Recto reads badly is the best bug report: add it to this folder.
+
+**Examples are always fictitious**: made-up names, e-mails, numbers and addresses.
+
+## Check before pushing
+
+```bash
+./Scripts/check.sh              # tests, translations, READMEs, Release build (about a minute)
+./Scripts/check.sh --no-build   # without the Xcode build
+```
+
+The script runs `swift test`, `check-l10n.py`, checks that `README.md` and `README.fr.md` have the same sections, then builds in Release (in a temporary folder, deleted afterwards) and fails on any warning in Recto's code. With `git config core.hooksPath .githooks`, it runs automatically before each `git push`; `git push --no-verify` skips it when really needed. There is no CI build: this script is the check.
 
 ## Build and install the full app
 
@@ -116,15 +131,16 @@ Publishing releases is described in [docs/RELEASING.md](docs/RELEASING.md).
 
 ```
 Sources/Recto/
-  App/        launch, central controller, settings, translations
+  App/        launch, central controller, settings, translations, Shortcuts actions, update check
   Analysis/   local rules, Apple Intelligence, phone numbers, countries
   Capture/    global shortcuts, reading the selection, OCR
-  Contacts/   accounts, groups, duplicates, merge, logo
+  Contacts/   accounts, groups, duplicates, merge, undo, logo
   Model/      contact card draft, field catalog
-  UI/         contact card, search, settings, effects, Xcode previews
-Tests/RectoTests/  analysis tests (swift test)
+  UI/         contact card, search, settings, welcome tour (Onboarding/), effects, Xcode previews
+Tests/RectoTests/  analysis tests (swift test), sample signatures in Signatures/
 Packaging/    Info.plist, entitlements, signing (.xcconfig), icons, translations
-Scripts/      build-app.sh, release.sh, create-signing-cert.sh, check-l10n.py, make_icon_layers.py
+Scripts/      check.sh, build-app.sh, release.sh, create-signing-cert.sh, check-l10n.py, make_icon_layers.py
+.githooks/    pre-push (runs Scripts/check.sh)
 docs/         release publishing, icon
 project.yml   Xcode project description (XcodeGen)
 Package.swift Swift package, used by build-app.sh
@@ -138,7 +154,7 @@ A change must respect these principles, which define Recto:
 
 - **Frugality.** The app runs all the time: nothing must run while idle (no timer, no monitoring, no network). Whatever an analysis needs is created on demand and released when the contact card closes.
 - **The AI makes nothing up.** Every value suggested by the model is checked against the source text (`TextTools.isGrounded`).
-- **Everything stays on the Mac.** No data is sent anywhere. The only network access, optional, is the company logo, fetched from the company's own website.
+- **Everything stays on the Mac.** No data is sent anywhere. The only network access, optional, is the company logo, fetched from the company's own website (the email domain, or the site it redirects to).
 - **Contacts.** Read only the requested keys (`ContactsService.keys`).
 - **Code comments in French.**
 
@@ -160,9 +176,7 @@ See [docs/ICON.md](docs/ICON.md).
 
 1. Fork the repository and create a branch from `main` (`feat/fuzzy-search`, `fix/belgian-numbers`…).
 2. Before opening the pull request, check that:
-   - the app builds without new warnings;
-   - `swift test` passes;
-   - `python3 Scripts/check-l10n.py --fix-en` reports 0 problems;
+   - `./Scripts/check.sh` passes (build without warnings, tests, translations, READMEs);
    - you have tested the changed case in the app (Debug build or `build-app.sh --install`).
 3. Open a pull request against `main` and fill in the template.
 

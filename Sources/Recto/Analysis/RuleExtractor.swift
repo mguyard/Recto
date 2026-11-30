@@ -40,7 +40,7 @@ struct RuleResult {
     var mailboxes: [Mailbox] = []
 }
 
-/// Une personne d'une liste d'adresses : « Sofia Marín <sofia.marin@exemple.fr> ».
+/// Une personne d'une liste d'adresses : « Sofia Marín <sofia.marin@acme-industries.example> ».
 struct Mailbox: Equatable {
     var name: String
     var email: String
@@ -78,7 +78,14 @@ struct RuleExtractor {
         "comptable", "controleur", "auditeur", "auditrice", "owner", "designer", "rssi", "dsi", "drh", "daf", "pdg",
         "dg", "md", "intern", "stagiaire", "advisor", "conseil", "recruiter", "recruteur", "recruteuse", "buyer",
         "acheteur", "acheteuse", "superviseur", "supervisor", "professor", "professeur", "docteur", "doctor",
-        "cheffe", "partenaire"
+        "cheffe", "partenaire",
+        // Allemand, espagnol, italien, néerlandais (sans accents, comme le texte comparé).
+        "leiter", "leiterin", "geschaftsfuhrer", "geschaftsfuhrerin", "berater", "beraterin", "referent", "referentin",
+        "inhaber", "inhaberin", "ingenieurin", "vorstand",
+        "directora", "jefe", "jefa", "gerente", "ingeniero", "ingeniera", "asesor", "asesora", "consultor", "consultora",
+        "coordinador", "coordinadora", "comercial",
+        "responsabile", "direttore", "direttrice", "amministratore", "ingegnere", "consulente",
+        "adviseur", "medewerker"
     ]
 
     private static let departmentWords: Set<String> = [
@@ -268,6 +275,39 @@ struct RuleExtractor {
         return out
     }
 
+    /// Caractères d'un numéro écrit : chiffres, indicatif, séparateurs usuels.
+    private static let phoneCharacters = Set("0123456789+.-() ")
+
+    /// Écriture, dans le texte, d'un numéro proposé par l'IA. Le numéro n'est retenu que si
+    /// ses 8 derniers chiffres terminent un numéro du texte ; on garde alors l'écriture du
+    /// texte, jamais celle du modèle (qui peut inventer l'indicatif).
+    static func writtenPhone(matching number: String, in text: String) -> String? {
+        let digits = TextTools.digits(number)
+        guard digits.count >= 8 else { return nil }
+        let tail = digits.suffix(8)
+        // Suites de caractères de numéro ; « / », lettres et retours à la ligne les séparent.
+        var runs: [Substring] = []
+        var start = text.startIndex
+        for index in text.indices where !phoneCharacters.contains(text[index]) {
+            runs.append(text[start..<index])
+            start = text.index(after: index)
+        }
+        runs.append(text[start...])
+
+        for run in runs {
+            guard let first = run.firstIndex(where: { $0.isWholeNumber || $0 == "+" || $0 == "(" }),
+                  let last = run.lastIndex(where: \.isWholeNumber), first <= last else { continue }
+            let raw = String(run[first...last])
+            let runDigits = TextTools.digits(raw)
+            // Plus de 16 chiffres : plusieurs numéros à la suite, on ne sait pas lequel.
+            guard (8...16).contains(runDigits.count), runDigits.hasSuffix(tail) else { continue }
+            // Mêmes critères que l'analyse locale : écarte SIRET, TVA et autres identifiants.
+            let looksLikePhone = raw.hasPrefix("+") || raw.hasPrefix("0") || raw.hasPrefix("(") || runDigits.count == 10
+            if looksLikePhone { return raw }
+        }
+        return nil
+    }
+
     /// Indice d'étiquette à partir du texte qui précède le numéro sur la même ligne.
     static func hint(forPrefix prefix: String) -> PhoneHint? {
         if prefix.contains("📱") { return .mobile }
@@ -303,7 +343,7 @@ struct RuleExtractor {
             guard let url = match.url, let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { continue }
             let written = ns.substring(with: match.range)
             guard var host = url.host()?.lowercased() else { continue }
-            // Un domaine d'e-mail détecté seul (« fortinet.com » dans l'adresse) n'est pas un site.
+            // Un domaine d'e-mail détecté seul (« acme-industries.example » dans l'adresse) n'est pas un site.
             if emailDomains.contains(host) && !written.lowercased().hasPrefix("http") && !written.lowercased().hasPrefix("www") {
                 let isPartOfEmail = emails.contains { $0.lowercased().hasSuffix("@" + written.lowercased()) }
                 if isPartOfEmail { continue }
@@ -626,13 +666,16 @@ struct RuleExtractor {
         email.split(separator: "@").last.map { $0.lowercased() } ?? ""
     }
 
-    /// « mail.fortinet.com » → « Fortinet », « groupe-abc.fr » → « Groupe Abc ».
+    /// « mail.acme-industries.example » → « Acme Industries », « groupe-abc.fr » → « Groupe Abc ».
+    /// Avant-dernière partie des suffixes nationaux en deux parties : « co.uk », « com.au », « gouv.fr ».
+    static let secondLevelLabels: Set<String> = ["co", "com", "org", "net", "gouv", "gov", "ac", "edu"]
+
     static func organizationLabel(fromDomain domain: String) -> String? {
         var parts = domain.split(separator: ".").map(String.init)
         guard parts.count >= 2 else { return nil }
         parts.removeLast()
         // Domaines du type « co.uk », « com.au »
-        if let last = parts.last, ["co", "com", "org", "net", "gouv", "gov", "ac"].contains(last), parts.count >= 2 {
+        if let last = parts.last, secondLevelLabels.contains(last), parts.count >= 2 {
             parts.removeLast()
         }
         guard let label = parts.last, label.count >= 2 else { return nil }

@@ -28,6 +28,8 @@ let package = Package(
             name: "RectoTests",
             dependencies: ["Recto"],
             path: "Tests/RectoTests",
+            // Signatures d'exemple (fictives) : une par fichier, résultat attendu dans SignatureCorpusTests.
+            resources: [.copy("Signatures")],
             swiftSettings: [
                 .swiftLanguageMode(.v5)
             ]

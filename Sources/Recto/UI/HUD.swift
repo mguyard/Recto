@@ -7,11 +7,26 @@ enum HUD {
     private static var panel: NSPanel?
     private static var hideTask: Task<Void, Never>?
 
-    static func show(_ message: String, symbol: String, duration: Double = 1.8) {
+    /// Bouton facultatif de la bulle (« Annuler » après un enregistrement).
+    struct Action {
+        let title: String
+        let handler: @MainActor () -> Void
+    }
+
+    static func show(_ message: String, symbol: String, duration: Double = 1.8, action: Action? = nil) {
         hideTask?.cancel()
         panel?.orderOut(nil)
 
-        let host = NSHostingView(rootView: HUDView(message: message, symbol: symbol))
+        // Un clic sur le bouton ferme la bulle puis lance l'action.
+        let tap: (() -> Void)? = action.map { action in
+            {
+                hideTask?.cancel()
+                HUD.panel?.orderOut(nil)
+                HUD.panel = nil
+                action.handler()
+            }
+        }
+        let host = FirstClickHostingView(rootView: HUDView(message: message, symbol: symbol, actionTitle: action?.title, onAction: tap))
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
 
@@ -21,7 +36,7 @@ enum HUD {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = .statusBar
-        panel.ignoresMouseEvents = true
+        panel.ignoresMouseEvents = action == nil
         panel.canHide = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = host
@@ -49,18 +64,31 @@ enum HUD {
     }
 }
 
+/// La bulle ne devient jamais fenêtre active : son bouton doit réagir dès le premier clic.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 private struct HUDView: View {
     let message: String
     let symbol: String
+    var actionTitle: String?
+    var onAction: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
+                .accessibilityHidden(true)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.tint)
             Text(message)
                 .font(.system(size: 13, weight: .medium))
-                .lineLimit(2)
+                .lineLimit(3)
+            if let actionTitle, let onAction {
+                Button(actionTitle, action: onAction)
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 11)

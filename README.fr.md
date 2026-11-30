@@ -57,7 +57,9 @@ L'analyse se fait **entièrement sur votre Mac**, avec Apple Intelligence et la 
 - [Premiers pas](#premiers-pas)
 - [Fonctionnalités](#fonctionnalités)
 - [Raccourcis](#raccourcis)
+- [App Raccourcis](#app-raccourcis)
 - [Réglages](#réglages)
+- [Autorisations](#autorisations)
 - [Confidentialité](#confidentialité)
 - [Dépannage](#dépannage)
 - [Mettre à jour ou désinstaller](#mettre-à-jour-ou-désinstaller)
@@ -87,13 +89,14 @@ L'étape 2 reste nécessaire au premier lancement.
 
 ## Premiers pas
 
-Au premier lancement, Recto ouvre ses réglages, sur l'onglet **Autorisations**. Trois accès sont utiles :
+Au premier lancement, Recto affiche une courte présentation : ce qu'il sait faire, les autorisations à donner et les principaux réglages, chacun avec une démonstration. Les réglages modifiés s'appliquent aussitôt. Vous pouvez la passer, et la revoir depuis **Réglages › Général › Présentation**. Quatre accès sont utiles (détails dans [Autorisations](#autorisations)) :
 
 | Autorisation | À quoi elle sert | Quand |
 |---|---|---|
 | **Accessibilité** | Lire le texte sélectionné dans les autres apps quand vous appuyez sur le raccourci. | Indispensable |
 | **Contacts** | Enregistrer les fiches, lister vos comptes et groupes, repérer les doublons. | Indispensable |
 | **Enregistrement de l'écran** | Lire une zone de l'écran (OCR). Après l'avoir autorisé, quittez et relancez Recto. | Seulement pour la capture de zone |
+| **Automatisation › Contacts** | Mettre à jour, par l'app Contacts, une fiche qui a une note (c'est le cas de toutes les fiches Exchange). macOS le demande la première fois. | Seulement pour mettre à jour une telle fiche |
 
 Ensuite :
 
@@ -110,6 +113,7 @@ Recto s'ouvre ensuite automatiquement au démarrage du Mac. Pour l'éviter, déc
 - **Texte sélectionné** dans n'importe quelle app, par raccourci ou par le menu Services du clic droit.
 - **Zone de l'écran**, lue par reconnaissance de texte : idéal pour une image, une vidéo ou une app qui ne permet pas de sélectionner.
 - **Carte de visite photographiée avec l'iPhone** (Caméra de continuité), depuis le menu de Recto.
+- **Codes QR** : quand une carte, une image ou un PDF porte un code QR de contact (vCard ou MeCard), Recto reprend ses valeurs exactes, sans analyse. Un code QR contenant un lien (profil LinkedIn, site) est ajouté au texte.
 - **Presse-papiers**, et **glisser-déposer** de texte, d'une image, d'un PDF ou d'une vCard sur l'icône de la barre des menus.
 
 ### Analyse
@@ -124,7 +128,8 @@ Recto s'ouvre ensuite automatiquement au démarrage du Mac. Pour l'éviter, déc
 - **Téléphones** reconnus (mobile ou fixe), avec le pays déduit de l'indicatif, de l'adresse, du domaine (.fr, .de…) ou de votre pays par défaut. Format international (+33 6 12 34 56 78) en option.
 - **Champs** affichés selon un modèle que vous choisissez ; « Ajouter un champ » ajoute n'importe quel autre champ de Contacts.
 - **Compte et groupe** par défaut, modifiables sur chaque fiche. Seuls les comptes déjà configurés dans Contacts sont proposés.
-- **Doublons** repérés par e-mail, téléphone ou nom. La fusion montre chaque changement (ancien → nouveau), à valider case par case.
+- **Doublons** repérés par e-mail, téléphone ou nom. La fusion montre chaque changement (ancien → nouveau), à valider case par case. Les numéros de standard et de fax, partagés par toute une entreprise, sont ignorés ; quand seul le numéro correspond et que le nom diffère, Recto propose une nouvelle fiche plutôt que de mettre à jour l'existante.
+- **Annuler :** après l'enregistrement, la confirmation propose **Annuler** quelques secondes, et le menu de Recto garde le dernier enregistrement jusqu'au suivant. Les contacts créés sont supprimés, les fiches mises à jour retrouvent leurs valeurs d'avant ; une fiche modifiée entre-temps dans Contacts n'est pas touchée.
 - **Extras :** nettoyage des noms en majuscules et des civilités, date « Ajouté depuis… » avec l'app d'origine, logo de l'entreprise comme photo (désactivé par défaut), bouton « Chercher sur LinkedIn ».
 
 ### Recherche rapide
@@ -139,26 +144,80 @@ Recto s'ouvre ensuite automatiquement au démarrage du Mac. Pour l'éviter, déc
 | Capturer une zone de l'écran | **⌃⌘X** |
 | Rechercher dans les contacts | **⌃⌘K** |
 
-Les trois raccourcis se changent dans **Réglages › Général**.
+Les trois raccourcis se changent dans **Réglages › Raccourcis**.
 
 Sur l'icône de la barre des menus : un **clic** ouvre la recherche, un **clic droit** ouvre le menu (scanner avec l'iPhone, analyser le presse-papiers, nouvelle fiche vide, réglages…), et on peut y **déposer** un texte, une image, un PDF ou une vCard.
 
+## App Raccourcis
+
+Recto ajoute quatre actions à l'app Raccourcis (cherchez « Recto » dans la liste des actions) :
+
+| Action | Ce qu'elle fait |
+|---|---|
+| **Créer un contact à partir d'un texte** | Ouvre une fiche Recto remplie à partir du texte, à relire avant d'enregistrer. |
+| **Créer un contact à partir d'une image ou d'un fichier** | Lit une photo de carte de visite, une capture d'écran, un PDF ou une vCard (texte et codes QR, lus sur le Mac), puis ouvre une fiche. |
+| **Extraire les coordonnées** | Renvoie les noms, postes, sociétés, e-mails, numéros et adresses trouvés dans le texte, un résultat par personne, sans rien enregistrer. |
+| **Enregistrer les contacts d'un texte** | Crée directement les contacts dans votre compte par défaut, sans fiche à relire. Groupe facultatif ; les personnes déjà dans Contacts sont ignorées par défaut. Ne met jamais à jour une fiche existante. |
+
+Quelques idées :
+
+- **Depuis le menu Partager.** Un raccourci qui reçoit du texte et lance *Créer un contact à partir d'un texte*, affiché dans le menu Partager : sélectionnez une signature dans Mail, Notes ou Safari, puis **Partager › votre raccourci**.
+- **Cartes de visite de Photos.** *Sélectionner des photos* → *Répéter avec chaque élément* → *Créer un contact à partir d'une image ou d'un fichier* : une fiche par photo, à relire.
+- **Après un salon.** Pour un album de cartes de visite photographiées : *Rechercher des photos* (cet album) → *Répéter avec chaque élément* → *Extraire le texte de l'image* → *Enregistrer les contacts d'un texte* avec le groupe « Salon ». Tout le monde rejoint le groupe sans ouvrir de fenêtre, et le menu de Recto permet encore d'annuler le dernier lot.
+- **Participants d'une réunion.** Collez la liste des participants d'une invitation dans *Enregistrer les contacts d'un texte* avec un groupe : un contact par personne, en ignorant ceux déjà dans Contacts.
+- **Relance sans contact.** *Extraire les coordonnées* → *Ajouter un nouveau rappel* « Relancer *Nom complet* », ou une ligne dans un tableau Numbers : les coordonnées servent sans créer de contact.
+- **Avec Siri.** Un raccourci nommé « Nouveau contact du presse-papiers » (*Obtenir le presse-papiers* → *Créer un contact à partir d'un texte*) se lance en disant son nom à Siri.
+
+L'analyse est la même que pour une fiche : règles locales, puis Apple Intelligence si elle est activée. Rien ne quitte le Mac.
+
 ## Réglages
 
-| Onglet | Ce qu'on y règle |
+La fenêtre de réglages a une barre latérale, une section par thème :
+
+| Section | Ce qu'on y règle |
 |---|---|
-| **Général** | Raccourcis, Apple Intelligence et sa durée maximale d'analyse, ouverture au démarrage du Mac, langue de l'interface (français ou anglais). |
-| **Contacts** | Compte et groupe par défaut, format des numéros et pays par défaut, nettoyage des noms, date d'ajout, logo de l'entreprise. |
+| **Général** | Ouverture au démarrage du Mac, langue de l'interface (français ou anglais), présentation. |
+| **Raccourcis** | Les trois raccourcis clavier, et le menu Services. |
+| **Analyse** | Apple Intelligence et sa durée maximale d'analyse. |
+| **Contacts** | Compte par défaut, et groupe par défaut de chaque compte. |
+| **Numéros de téléphone** | Format international et pays par défaut. |
+| **Nettoyage et compléments** | Noms en majuscules, date d'ajout, logo de l'entreprise. |
 | **Champs** | Les champs toujours affichés sur une nouvelle fiche. |
 | **Autorisations** | L'état de chaque accès macOS, avec un bouton pour l'accorder. |
+| **À propos** | La version installée, les nouvelles versions et la recherche automatique des mises à jour. |
+
+## Autorisations
+
+Recto demande quatre autorisations à macOS. Chacune ne sert qu'à ce qui est décrit ici, au moment où vous utilisez la fonction correspondante. Vous pouvez les vérifier et les modifier dans **Réglages › Autorisations** de Recto, ou dans **Réglages Système › Confidentialité et sécurité**.
+
+| Autorisation | Ce que Recto en fait | Ce que Recto ne fait pas | Sans elle |
+|---|---|---|---|
+| **Accessibilité** | Lit le texte sélectionné dans l'app au premier plan, seulement quand vous appuyez sur le raccourci. | Lire autre chose, enregistrer les touches, surveiller l'écran. | Le raccourci ne peut pas lire la sélection. Le menu Services, le glisser-déposer et le presse-papiers fonctionnent toujours. |
+| **Contacts** | Enregistre les fiches que vous validez, liste vos comptes et groupes, repère les doublons, affiche les contacts récents dans la recherche. | Lire le champ Note (Apple le réserve), envoyer des contacts ailleurs, modifier une fiche sans votre clic. | Recto ne peut rien enregistrer. |
+| **Enregistrement de l'écran** | Lit la zone que vous tracez lors d'une capture d'écran. | Faire des captures de lui-même ou garder une image. | La capture de zone donne une image vide. Le reste fonctionne. |
+| **Automatisation › Contacts** | Met à jour, par l'app Contacts, une fiche qui a une note (c'est le cas de toutes les fiches Exchange). | Lire ou modifier la note, toucher à d'autres fiches, piloter une autre app. | Les fiches avec une note ne peuvent pas être mises à jour. Les nouvelles fiches s'enregistrent normalement. |
+
+macOS demande l'Accessibilité, Contacts et l'Enregistrement de l'écran la première fois que Recto en a besoin, depuis **Réglages › Autorisations**. Il demande l'Automatisation la première fois que vous mettez à jour une fiche qui a une note.
+
+### Pourquoi Recto passe par l'app Contacts
+
+Depuis macOS 26, macOS refuse qu'une app modifie un contact qui a une note, **même vide, et même si l'app ne la lit jamais**, sauf si elle a une autorisation spéciale qu'Apple n'accorde que sur demande. L'enregistrement échoue avec « Cocoa erreur 134092 ». Exchange ajoute une note à chaque contact qu'il synchronise : sans détour, aucune fiche Exchange ne pourrait être complétée.
+
+L'app Contacts, elle, a cette autorisation. Quand macOS refuse une mise à jour, Recto demande à l'app Contacts d'appliquer les mêmes changements (en AppleScript, d'où l'autorisation Automatisation). La note reste telle quelle. L'app Contacts s'ouvre en arrière-plan le temps de la mise à jour, et Recto la referme si elle n'était pas déjà ouverte.
+
+Ce chemin a deux limites. L'app Contacts n'accepte que sa propre liste de messageries : un compte Teams, Slack ou WhatsApp ne peut pas être ajouté ainsi. La prononciation du nom de la société ne peut pas non plus être écrite. Dans ce cas, la confirmation indique ce qui a été laissé de côté.
+
+Le bug a été trouvé et documenté par [takaaki024](https://blog.takaaki024.com/posts/2026-10-20-contacts-with-a-note-cant-be-saved/). Il est signalé à Apple (FB23452026, [discussion sur les forums développeurs](https://developer.apple.com/forums/thread/847426)). Recto le suit dans le [ticket n° 4](https://github.com/mguyard/Recto/issues/4), pour retirer ce détour quand Apple l'aura corrigé.
 
 ## Confidentialité
 
 - **Tout reste sur le Mac.** L'analyse utilise le modèle Apple Intelligence embarqué et la reconnaissance de texte de macOS. Aucun texte, aucun contact n'est envoyé ailleurs.
-- **Aucun accès réseau, sauf une option.** Seule l'option « logo de l'entreprise », désactivée par défaut, télécharge un logo, et uniquement depuis le site de l'entreprise (le domaine de son e-mail). Les domaines personnels comme gmail.com sont ignorés.
-- **Pas de statistiques, pas de télémétrie**, pas de vérification de mise à jour en arrière-plan.
+- **Réseau : deux usages, rien d'autre.**
+  - L'option « logo de l'entreprise », désactivée par défaut, télécharge un logo, et uniquement depuis le site de l'entreprise (le domaine de son e-mail, ou le site vers lequel ce domaine redirige). Les domaines personnels comme gmail.com sont ignorés.
+  - La recherche des mises à jour lit la liste publique des versions de Recto sur GitHub, au lancement puis au plus une fois par jour, quand vous ouvrez le menu ou les réglages. Rien n'est envoyé à part la requête elle-même. Désactivable dans **Réglages › À propos**.
+- **Pas de statistiques, pas de télémétrie.**
 - **Sobre :** au repos, Recto n'a ni minuteur ni surveillance. Ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche.
-- **Contacts :** Recto ne lit que les champs dont il a besoin. Le champ Note n'est pas accessible (Apple le réserve aux apps disposant d'une autorisation spéciale).
+- **Contacts :** Recto ne lit que les champs dont il a besoin. Le champ Note n'est pas accessible (Apple le réserve aux apps disposant d'une autorisation spéciale). Depuis macOS 26, macOS refuse aussi à ces apps de modifier une fiche qui a une note, et Exchange en ajoute une à chaque fiche : Recto demande alors à l'app Contacts d'appliquer les changements. La note n'est ni lue ni modifiée.
 
 ## Dépannage
 
@@ -177,7 +236,7 @@ macOS ajoute une entrée pour chaque copie de `Recto.app` présente sur le disqu
 <details>
 <summary><strong>Le raccourci ne fait rien</strong></summary>
 
-Vérifiez que Recto est autorisé dans **Réglages Système › Confidentialité et sécurité › Accessibilité**. Après une mise à jour, macOS peut demander cette autorisation à nouveau : retirez Recto de la liste avec « − », puis ajoutez-le de nouveau. Vérifiez aussi qu'aucune autre app n'utilise le même raccourci ; vous pouvez le changer dans **Réglages › Général**.
+Vérifiez que Recto est autorisé dans **Réglages Système › Confidentialité et sécurité › Accessibilité**. Après une mise à jour, macOS peut demander cette autorisation à nouveau : retirez Recto de la liste avec « − », puis ajoutez-le de nouveau. Vérifiez aussi qu'aucune autre app n'utilise le même raccourci ; vous pouvez le changer dans **Réglages › Raccourcis**.
 </details>
 
 <details>
@@ -192,17 +251,23 @@ Apple Intelligence est probablement indisponible : vérifiez qu'il est activé d
 Autorisez Recto dans **Réglages Système › Confidentialité et sécurité › Enregistrement de l'écran**, puis quittez et relancez Recto.
 </details>
 
+<details>
+<summary><strong>La mise à jour d'une fiche existante échoue</strong></summary>
+
+Les fiches qui ont une note (toutes les fiches Exchange) sont mises à jour par l'app Contacts. Autorisez Recto à piloter Contacts dans **Réglages Système › Confidentialité et sécurité › Automatisation**. L'app Contacts n'accepte que sa propre liste de messageries : un compte Teams ou Slack, par exemple, n'est pas ajouté, et la confirmation le signale.
+</details>
+
 Un autre problème ? [Ouvrez un ticket](https://github.com/mguyard/Recto/issues/new/choose).
 
 ## Mettre à jour ou désinstaller
 
-**Mettre à jour :** avec Homebrew, lancez `brew upgrade`. Sinon, téléchargez la [dernière version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quittez Recto (menu › Quitter Recto) et remplacez l'app dans Applications. Recto ne vérifie pas lui-même les mises à jour : suivez les [versions](https://github.com/mguyard/Recto/releases) (bouton *Watch › Custom › Releases* sur GitHub) pour être prévenu.
+**Mettre à jour :** avec Homebrew, lancez `brew upgrade`. Sinon, téléchargez la [dernière version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quittez Recto (menu › Quitter Recto) et remplacez l'app dans Applications. Quand une nouvelle version sort, le menu de Recto l'annonce, et **Réglages › À propos** propose de la télécharger (ou la commande `brew upgrade recto` si vous avez installé avec Homebrew). La version installée est affichée en bas du menu et dans **Réglages › À propos**.
 
 **Désinstaller :** avec Homebrew, `brew uninstall --zap --cask recto` retire l'app et ses réglages ; faites ensuite l'étape 3 ci-dessous. Sinon :
 
 1. Dans les réglages de Recto, décochez **Ouvrir au démarrage du Mac**, puis quittez Recto.
 2. Mettez `Recto.app` à la corbeille.
-3. Retirez Recto de **Réglages Système › Confidentialité et sécurité** : Accessibilité, Contacts et Enregistrement de l'écran.
+3. Retirez Recto de **Réglages Système › Confidentialité et sécurité** : Accessibilité, Contacts, Enregistrement de l'écran et Automatisation.
 4. Pour effacer aussi ses réglages, lancez dans le Terminal : `defaults delete com.mguyard.recto`
 
 Les contacts enregistrés restent dans Contacts.

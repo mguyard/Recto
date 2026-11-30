@@ -28,11 +28,11 @@ Une modification visible par l'utilisateur (fonction, réglage, raccourci, autor
 |---|---|
 | Concurrence stricte Swift 6, `Sendable`, `throws` typés | Swift 5 (`swiftLanguageMode(.v5)`, `SWIFT_STRICT_CONCURRENCY: minimal`). Pas de migration sans demande explicite. |
 | SwiftFormat / SwiftLint, hooks de formatage | Aucun outil configuré. Suivre le style du fichier modifié ; ne jamais reformater un fichier entier. |
-| TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `PhoneNormalizer`, `CountryResolver`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
+| TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `AIMerge`, `ContactCode`, `ContactsAppScript`, `AppVersion`, `PhoneNormalizer`, `CountryResolver`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
 | Signaler les `print()` | Les deux `print` d'`AIExtractor.swift` sont des mesures sous `#if DEBUG`. Rien n'est journalisé en Release. |
 | Immutabilité partout, `struct` par défaut | AppKit et SwiftUI imposent des contrôleurs `final class` à état mutable (`AppController.shared`, `AppSettings.shared`, fenêtres). Les modèles (`ContactDraft`…) restent des `struct`. |
 | Repository, enveloppe d'API, SQL, XSS, CSRF, rate limiting | Hors sujet : ni serveur, ni base de données. Les données vivent dans Contacts (framework `Contacts`). |
-| Fichiers de 800 lignes maximum | `CardWindowView.swift` (767) et `SearchView.swift` (738) en sont proches : extraire une vue plutôt que dépasser. |
+| Fichiers de 800 lignes maximum | Respecté. Une vue qui grossit s'extrait dans son propre fichier (`CardMergeViews`, `CardFooterBar`, `ContactSearchModel`, `PanelMenu` sont sortis de `CardWindowView` et `SearchView`). |
 | Recherche GitHub, PRD et documents de conception avant de coder | Disproportionné ici. Lire le code existant suffit ; proposer un plan pour un changement important. |
 
 ## Carte du code
@@ -45,35 +45,45 @@ Sources/Recto/
 │   ├── AppController.swift     # point central : captures, fiches, fenêtres, réglages
 │   ├── AppSettings.swift       # réglages (UserDefaults) et raccourcis par défaut
 │   ├── BackgroundCards.swift   # fiches masquées dont l'analyse continue
+│   ├── ShortcutIntents.swift   # actions de l'app Raccourcis (AppIntents)
+│   ├── UpdateChecker.swift     # nouvelles versions (GitHub), AppVersion (comparaison, testée)
 │   └── L10n.swift              # traductions : L10n.t / L10n.f
 ├── Analysis/
 │   ├── AnalysisEngine.swift    # orchestration : règles locales immédiates, puis IA en flux
+│   ├── AIMerge.swift           # fusion IA + règles avec garde-fous (logique pure, testée)
 │   ├── RuleExtractor.swift     # analyse locale (e-mails, numéros, adresses, noms, postes)
 │   ├── AIExtractor.swift       # Apple Intelligence (FoundationModels), schéma de sortie
 │   ├── TextTools.swift         # normalisation, isGrounded (garde-fou de l'IA)
 │   ├── PhoneNormalizer.swift   # PhoneNumberKit : pays, type de ligne, format international
-│   └── CountryResolver.swift   # pays ↔ codes ISO, drapeaux, domaines nationaux
-├── Capture/                    # HotKeyCenter (Carbon), SelectionReader (Accessibilité), TextRecognizer (Vision)
-├── Contacts/                   # ContactsService (comptes, groupes, doublons), MergePlanner (fusion), LogoFetcher
+│   ├── CountryResolver.swift   # pays ↔ codes ISO, drapeaux, domaines nationaux
+│   └── ContactCode.swift       # codes QR de contact : vCard, MeCard, liens
+├── Capture/                    # HotKeyCenter (Carbon), SelectionReader (Accessibilité), TextRecognizer (Vision : texte et codes QR)
+├── Contacts/                   # ContactsService (comptes, groupes, doublons, annulation), ContactsAppBridge (mise à jour par l'app Contacts), SaveHistory (dernier enregistrement), MergePlanner (fusion), LogoFetcher
 ├── Model/                      # ContactDraft (brouillon de fiche), FieldKind, Labels, CaptureSession
-└── UI/                         # CardWindowView (fiche), SearchView, SettingsView, StatusItemController, HUD, Previews…
+└── UI/                         # CardWindowView (fiche) + CardMergeViews, CardFooterBar ; SearchView + ContactSearchModel, PanelMenu ; SettingsView (barre latérale) + SettingsPanes, StatusItemController, HUD, Previews…
+    └── Onboarding/             # présentation du premier lancement : OnboardingWindow (état, fenêtre), Pages, Demos, Style
 Tests/RectoTests/               # Swift Testing, @testable import Recto (SwiftPM uniquement, pas dans project.yml)
+└── Signatures/                 # jeu de signatures fictives (un .txt chacune), attendus dans SignatureCorpusTests.swift
 ```
 
 Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNumberKit) (SwiftPM, déclarée dans `Package.swift` et `project.yml`).
 
 ## Invariants
 
-- **Sobriété.** L'app tourne en permanence : rien ne tourne au repos (pas de minuteur, pas de surveillance, pas d'observation du presse-papiers, pas de réseau). Ce qui sert à une analyse (modèle IA, métadonnées PhoneNumberKit, détecteurs, liste de contacts de la recherche) est créé à la demande et libéré à la fermeture de la fiche. Seule exception, bornée : tant qu'une fiche est ouverte, `SessionWindowController` (`WindowControllers.swift`) vérifie le presse-papiers toutes les 0,8 s pour proposer un lien LinkedIn copié ; le minuteur s'arrête à la fermeture de la fiche. Tout nouveau minuteur doit suivre ce modèle.
+- **Sobriété.** L'app tourne en permanence : rien ne tourne au repos (pas de minuteur, pas de surveillance, pas d'observation du presse-papiers, pas de réseau). Ce qui sert à une analyse (modèle IA, métadonnées PhoneNumberKit, détecteurs, liste de contacts de la recherche) est créé à la demande et libéré à la fermeture de la fiche. Seule exception, bornée : tant qu'une fiche est ouverte, `SessionWindowController` (`WindowControllers.swift`) vérifie le presse-papiers toutes les 0,8 s pour proposer un lien LinkedIn copié ; le minuteur s'arrête à la fermeture de la fiche. Tout nouveau minuteur doit suivre ce modèle. La présentation (`UI/Onboarding`) n'est créée qu'au premier lancement ou depuis Réglages › Général, et libérée à la fermeture de sa fenêtre, fond animé compris (`AppController.openOnboarding`).
 - **L'IA n'invente rien.** Toute valeur proposée par le modèle passe par `TextTools.isGrounded` contre le texte source avant d'être retenue.
-- **Tout reste sur le Mac.** Le seul accès réseau est `LogoFetcher` : option désactivée par défaut, session éphémère, HTTPS, uniquement le site de l'entreprise (domaine de l'e-mail), jamais un service tiers, domaines personnels ignorés. N'ajouter aucun autre appel réseau (ni télémétrie, ni vérification de mise à jour) sans demande explicite.
-- **Contacts.** Ne lire que les clés de `ContactsService.keys`. Le champ Note est inaccessible (autorisation `com.apple.developer.contacts.notes` réservée par Apple).
-- **Textes d'interface.** Toujours `L10n.t("Texte anglais")` ou `L10n.f(...)` ; la clé est le texte anglais. Après tout ajout : traduire dans `Packaging/Localization/fr.lproj/Localizable.strings`, puis `python3 Scripts/check-l10n.py --fix-en` doit afficher 0 problème.
+- **Tout reste sur le Mac.** Deux accès réseau seulement :
+  - `LogoFetcher` : option désactivée par défaut, session éphémère, HTTPS, uniquement le site de l'entreprise (domaine de l'e-mail, ou le site vers lequel il redirige ; les icônes hébergées sur un autre domaine sont ignorées), jamais un service tiers, domaines personnels ignorés.
+  - `UpdateChecker` (demandé par le mainteneur) : une requête à l'API publique GitHub (dernière Release de Recto), session éphémère, `User-Agent` générique, au lancement puis au plus une fois par jour à l'ouverture du panneau ou des réglages, sans minuteur. Désactivable (Réglages › À propos).
+
+  N'ajouter aucun autre appel réseau (ni télémétrie) sans demande explicite.
+- **Contacts.** Ne lire que les clés de `ContactsService.keys`. Le champ Note est inaccessible (autorisation `com.apple.developer.contacts.notes` réservée par Apple). Conséquence depuis macOS 26 : toute mise à jour d'une fiche qui a une note échoue (erreur 134092), et Exchange ajoute une note à chaque fiche. `ContactsService` confie alors la mise à jour à l'app Contacts en AppleScript (`ContactsAppBridge`, autorisation Automatisation, `com.apple.security.automation.apple-events`). Le script est composé par `ContactsAppScript` (logique pure, testée) ; l'app Contacts n'accepte que sa liste de messageries (pas Teams, Slack, WhatsApp).
+- **Textes d'interface.** Toujours `L10n.t("Texte anglais")` ou `L10n.f(...)` ; la clé est le texte anglais. Les textes des actions Raccourcis s'écrivent `LocalizedStringResource("Texte anglais")` (même table, vérifiés par le même script). Après tout ajout : traduire dans `Packaging/Localization/fr.lproj/Localizable.strings`, puis `python3 Scripts/check-l10n.py --fix-en` doit afficher 0 problème.
 - **Commentaires du code en français.**
 - **App non sandboxée** (`Packaging/Recto.entitlements`) : nécessaire pour lire la sélection des autres apps.
 - **Recto et Recto Dev.** Release : « Recto », `com.mguyard.recto`. Debug (Xcode) : « Recto Dev », `com.mguyard.recto.debug`, conçue pour tourner en même temps que la version installée : réglages et autorisations séparés, service « Create Contact with Recto Dev » sur son propre port (`NSPortName`, enregistré par `NSRegisterServicesProvider` dans `AppDelegate`), raccourcis par défaut avec ⌥ en plus (`#if DEBUG` dans `AppSettings`), marteau sur l'icône (`StatusItemController`), pas d'inscription à l'ouverture de session. Le nom vient de `RECTO_DISPLAY_NAME` (`project.yml`) ; `build-app.sh` le remplace par « Recto ». Tout nouveau nom d'app dans `Info.plist` passe par cette variable.
 - **Menu Services.** macOS inscrit chaque copie de `Recto.app` qu'il repère, et chacune ajoute son entrée « Créer un contact avec Recto ». `build-app.sh` ne laisse donc aucune copie dans `dist/` avec `--install` ou `--dmg` : ne pas revenir sur ce comportement. Ne pas laisser traîner de build dans un dossier parcouru par le Finder ou Spotlight.
-- **Version** : uniquement `MARKETING_VERSION` dans `project.yml`.
+- **Version** : uniquement `MARKETING_VERSION` dans `project.yml`, en trois nombres (`1.1.0`). Elle est affichée en bas du panneau et dans Réglages › À propos.
 - **Projet Xcode** : `Recto.xcodeproj` est généré par `xcodegen` depuis `project.yml` et ignoré par git. Ne jamais le modifier à la main.
 
 ## Commandes
@@ -81,6 +91,7 @@ Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNum
 ```bash
 xcodegen                                                    # régénère Recto.xcodeproj
 xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build
+./Scripts/check.sh [--no-build]                             # tests, traductions, README, compilation Release (hook pre-push)
 swift test                                                  # tests de l'analyse
 python3 Scripts/check-l10n.py --fix-en                      # 0 problème attendu
 ./Scripts/build-app.sh [--install] [--dmg]                  # app complète (Release)
@@ -104,11 +115,11 @@ Schémas : `Recto` (langue du système) et `Recto EN` (interface en anglais). Ap
 - **Ne pas commiter ni pousser sans demande.** L'utilisateur relit les changements d'abord.
 - Branche unique : `main`. Les contributions externes arrivent par pull request vers `main`.
 - Messages de commit et titres de PR en **anglais**, au format Conventional Commits (les titres de PR deviennent les lignes des notes de Release) : `<type>: <description>`, types `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `chore`, `ci`. `semantic-prs.yml` vérifie le titre des PR et pose le label du type ; `.github/release.yml` classe les notes de Release d'après ces labels.
-- Pas de CI de compilation, par choix du mainteneur : ne pas en ajouter sans demande. Les workflows existants ne gèrent que les labels, les titres de PR et les tickets inactifs.
+- Pas de CI de compilation, par choix du mainteneur : ne pas en ajouter sans demande. La vérification est locale : `.githooks/pre-push` lance `Scripts/check.sh` (activé par `git config core.hooksPath .githooks`). Les workflows existants ne gèrent que les labels, les titres de PR et les tickets inactifs.
 - **Aucune auto-référence** : pas de `Co-Authored-By: Claude`, pas de mention de l'assistant, dans les commits, PR, tickets ou Releases.
 - `gh` est installé et connecté : c'est le moyen d'accéder à GitHub (tickets, PR, Releases).
 - Demander avant toute action visible de l'extérieur : push, Release, tag, ticket, commentaire, modification d'une Release existante.
 
 ## Vérifier
 
-Les affirmations se vérifient, elles ne s'énoncent pas : lire le code, lancer la commande. Avant de dire qu'un changement est terminé : la compilation passe, `swift test` passe, `check-l10n.py` affiche 0 problème si des textes ont changé, et le README est à jour si le changement est visible par l'utilisateur. Ce qui n'a pas pu être testé dans l'app se dit explicitement.
+Les affirmations se vérifient, elles ne s'énoncent pas : lire le code, lancer la commande. Avant de dire qu'un changement est terminé : `./Scripts/check.sh` passe (compilation sans avertissement, `swift test`, traductions, sections des README), et le README est à jour si le changement est visible par l'utilisateur. Ce qui n'a pas pu être testé dans l'app se dit explicitement.

@@ -25,7 +25,10 @@ final class HotKeyCenter {
             if status == noErr, let ref {
                 refs[action.rawValue] = ref
             } else {
+                #if DEBUG
+                // Raccourci déjà pris par une autre app. Rien n'est journalisé en Release.
                 NSLog("Recto: raccourci %@ indisponible (%d)", shortcut.display, status)
+                #endif
             }
         }
     }

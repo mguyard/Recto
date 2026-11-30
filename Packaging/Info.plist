@@ -36,9 +36,11 @@
 	<key>NSSupportsAutomaticTermination</key>
 	<false/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Recto</string>
+	<string>$(RECTO_DISPLAY_NAME)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Updates, through the Contacts app, the cards that macOS doesn't let Recto change directly (cards with a note, such as Exchange cards).</string>
 	<key>NSContactsUsageDescription</key>
-	<string>Recto saves the cards you confirm to Contacts, lists your accounts and groups, and looks for duplicates.</string>
+	<string>Saves the cards you confirm to Contacts, lists your accounts and groups, and looks for duplicates.</string>
 	<key>NSServices</key>
 	<array>
 		<dict>

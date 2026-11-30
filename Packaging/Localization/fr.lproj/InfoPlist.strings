@@ -1,3 +1,4 @@
 /* Textes de Info.plist */
 
-"NSContactsUsageDescription" = "Recto enregistre dans Contacts les fiches que vous validez, liste vos comptes et groupes, et recherche les doublons.";
+"NSContactsUsageDescription" = "Enregistre dans Contacts les fiches que vous validez, liste vos comptes et groupes, et recherche les doublons.";
+"NSAppleEventsUsageDescription" = "Met à jour, par l'app Contacts, les fiches que macOS ne laisse pas Recto modifier directement (fiches avec une note, comme les fiches Exchange).";

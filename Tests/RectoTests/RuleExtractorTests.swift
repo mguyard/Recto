@@ -16,7 +16,7 @@ struct RuleExtractorTests {
         92400 Courbevoie
         Mobile : 06 12 34 56 78
         Tél. : +33 1 23 45 67 89
-        claire.martin@groupe-hexagone.fr | www.groupe-hexagone.fr
+        claire.martin@groupe-hexagone.example | www.groupe-hexagone.example
         linkedin.com/in/claire-martin-exemple
         """
 
@@ -24,7 +24,7 @@ struct RuleExtractorTests {
 
     @Test("E-mail trouvé")
     func email() {
-        #expect(result.emails == ["claire.martin@groupe-hexagone.fr"])
+        #expect(result.emails == ["claire.martin@groupe-hexagone.example"])
     }
 
     @Test("Numéros trouvés, avec leur étiquette")
@@ -74,7 +74,7 @@ struct RuleExtractorTests {
     }
 
     @Test("Nom de société déduit du domaine", arguments: [
-        ("groupe-hexagone.fr", "Groupe Hexagone"),
+        ("groupe-hexagone.example", "Groupe Hexagone"),
         ("mail.exemple.com", "Exemple"),
         ("exemple.co.uk", "Exemple"),
     ])
@@ -134,5 +134,38 @@ struct RuleExtractorTests {
     func personalDomains() {
         #expect(RuleExtractor.personalDomains.contains("gmail.com"))
         #expect(RuleExtractor.domain(of: "Paul.Leroy@GMAIL.com") == "gmail.com")
+    }
+
+    // MARK: Numéros proposés par l'IA
+
+    @Test("Numéro de l'IA : l'écriture du texte est gardée, pas celle du modèle")
+    func writtenPhoneKeepsSourceWriting() {
+        let text = "Standard : 01 40 00 12 34\nClaire Martin"
+        #expect(RuleExtractor.writtenPhone(matching: "+33 1 40 00 12 34", in: text) == "01 40 00 12 34")
+    }
+
+    @Test("Numéro de l'IA : un indicatif inventé n'est pas repris")
+    func writtenPhoneIgnoresInventedPrefix() {
+        // Le texte n'a pas d'indicatif : le modèle a ajouté +32, les 8 derniers chiffres concordent.
+        let text = "Mobile 06 12 34 56 78"
+        #expect(RuleExtractor.writtenPhone(matching: "+32 6 12 34 56 78", in: text) == "06 12 34 56 78")
+    }
+
+    @Test("Numéro de l'IA absent du texte : écarté")
+    func writtenPhoneRejectsInventedNumber() {
+        #expect(RuleExtractor.writtenPhone(matching: "+33 6 99 88 77 66", in: "Mobile 06 12 34 56 78") == nil)
+        #expect(RuleExtractor.writtenPhone(matching: "1234", in: "1234") == nil)
+    }
+
+    @Test("Numéro de l'IA : deux numéros sur la même ligne")
+    func writtenPhoneOnSharedLine() {
+        let text = "Tél. +33 (0)1 40 00 12 34 / 06 12 34 56 78"
+        #expect(RuleExtractor.writtenPhone(matching: "+33140001234", in: text) == "+33 (0)1 40 00 12 34")
+        #expect(RuleExtractor.writtenPhone(matching: "0612345678", in: text) == "06 12 34 56 78")
+    }
+
+    @Test("Numéro de l'IA : un SIRET n'est pas un numéro de téléphone")
+    func writtenPhoneRejectsCompanyID() {
+        #expect(RuleExtractor.writtenPhone(matching: "78900012", in: "SIRET 123 456 789 00012") == nil)
     }
 }

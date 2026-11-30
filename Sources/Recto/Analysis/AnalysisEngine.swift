@@ -10,10 +10,9 @@ final class AnalysisEngine {
     private let settings = AppSettings.shared
     private let contacts = ContactsService.shared
 
-    private var rules = RuleResult()
-    private var cleanedText = ""
-    private var normalizedSource = ""
-    private var sourceDigits = ""
+    /// Texte de la capture, analyse locale et garde-fous de l'IA.
+    private var merge = AIMerge(source: "", rules: RuleResult())
+    private var rules: RuleResult { merge.rules }
     private var aiTask: Task<Void, Never>?
     private var timeoutTask: Task<Void, Never>?
     /// Fin de l'analyse Apple Intelligence, réussie ou non (notification d'une fiche en arrière-plan).
@@ -27,10 +26,7 @@ final class AnalysisEngine {
 
     func start() {
         let cleaned = TextTools.cleanInvisible(session.sourceText)
-        cleanedText = cleaned
-        normalizedSource = TextTools.normalizeForMatch(cleaned)
-        sourceDigits = TextTools.digits(cleaned)
-        rules = RuleExtractor().extract(from: cleaned)
+        merge = AIMerge(source: cleaned, rules: RuleExtractor().extract(from: cleaned))
 
         let first = makeCard()
         fillFromRules(first)
@@ -73,7 +69,7 @@ final class AnalysisEngine {
         }
         session.aiState = .running
         let lmSession = AIExtractor.makeSession()
-        let text = cleanedText
+        let text = merge.source
         let startDate = Date()
         let timeout = AppSettings.shared.aiTimeout
 
@@ -154,17 +150,13 @@ final class AnalysisEngine {
         d.text[.jobTitle] = rules.jobTitle
         d.text[.departmentName] = rules.department
         d.text[.organizationName] = rules.organization
-        d.emails = rules.emails.map { LabeledEntry(label: Self.emailLabel($0), value: $0) }
+        d.emails = rules.emails.map { LabeledEntry(label: AIMerge.emailLabel($0), value: $0) }
         d.phones = rules.phones.map { phone in
             LabeledEntry(label: phone.hint?.label ?? CNLabelWork, value: phone.raw, original: phone.raw, labelIsGuess: phone.hint == nil)
         }
         d.urls = rules.urls.map { LabeledEntry(label: CNLabelWork, value: $0) }
         d.socialProfiles = rules.socials
         d.addresses = rules.address.map { [$0] } ?? []
-    }
-
-    private static func emailLabel(_ email: String) -> String {
-        RuleExtractor.personalDomains.contains(RuleExtractor.domain(of: email)) ? CNLabelHome : CNLabelWork
     }
 
     // MARK: IA en flux
@@ -194,10 +186,14 @@ final class AnalysisEngine {
         }
     }
 
+    /// Valeur en cours d'écriture par l'IA. La fiche peut être enregistrée avant la fin du
+    /// flux : chaque valeur affichée passe donc déjà le garde-fou. Un début de mot pas encore
+    /// reconnu dans le texte attend la suite.
     private func stream(_ kind: FieldKind, _ value: String?, into card: CardModel) {
         guard let value, !card.edited.contains(kind) else { return }
         let trimmed = value.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, !TextTools.isPlaceholder(trimmed) else { return }
+        guard !trimmed.isEmpty, !TextTools.isPlaceholder(trimmed),
+              merge.isGrounded(trimmed) else { return }
         if card.draft.value(kind) != trimmed {
             card.draft.text[kind] = trimmed
         }
@@ -206,96 +202,8 @@ final class AnalysisEngine {
 
     // MARK: Fusion finale
 
-    /// Valeurs d'une personne après garde-fou : seules restent celles présentes dans le texte.
-    private struct Person {
-        var givenName = "", familyName = "", jobTitle = "", department = "", organization = ""
-        var emails: [String] = []
-        var phones: [(number: String, kind: String)] = []
-        var street = "", postalCode = "", city = "", country = ""
-
-        var hasIdentity: Bool { !givenName.isEmpty || !familyName.isEmpty || !organization.isEmpty || !emails.isEmpty }
-        var hasAddress: Bool { !street.isEmpty || !city.isEmpty }
-    }
-
-    private func grounded(_ p: AIPerson.PartiallyGenerated) -> Person {
-        func keep(_ value: String?) -> String {
-            let v = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !v.isEmpty, !TextTools.isPlaceholder(v), TextTools.isGrounded(v, in: normalizedSource) else { return "" }
-            return v
-        }
-        var person = Person()
-        person.givenName = keep(p.givenName)
-        person.familyName = keep(p.familyName)
-        person.jobTitle = keep(p.jobTitle)
-        person.department = keep(p.department)
-        person.organization = keep(p.organization)
-        person.street = keep(p.street)
-        person.postalCode = keep(p.postalCode)
-        person.city = keep(p.city)
-        person.country = keep(p.country)
-        // Valeurs présentes dans le texte, mais au mauvais endroit : l'IA recopie parfois la
-        // société ou le poste dans le service, ou le domaine de l'e-mail comme société.
-        if TextTools.isSameValue(person.department, person.organization)
-            || TextTools.isSameValue(person.department, person.jobTitle) {
-            person.department = ""
-        }
-        if TextTools.isCopiedDomain(person.organization, domains: textDomains) {
-            person.organization = ""
-        }
-
-        let ruleEmails = Dictionary(rules.emails.map { ($0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
-        person.emails = (p.emails ?? []).compactMap { raw in
-            let key = raw.trimmingCharacters(in: .whitespaces).lowercased()
-            return ruleEmails[key]
-        }
-        person.phones = (p.phones ?? []).compactMap { phone -> (number: String, kind: String)? in
-            guard let number = phone.number?.trimmingCharacters(in: .whitespaces) else { return nil }
-            let digits = TextTools.digits(number)
-            guard digits.count >= 8, sourceDigits.contains(String(digits.suffix(8))) else { return nil }
-            return (number, phone.kind ?? "")
-        }
-        return person
-    }
-
-    /// Domaines des e-mails et des sites du texte.
-    private var textDomains: Set<String> {
-        let emailDomains = rules.emails.map(RuleExtractor.domain(of:))
-        let hosts = rules.urls.compactMap { TextTools.normalizedURLKey($0).split(separator: "/").first.map(String.init) }
-        return Set(emailDomains + hosts)
-    }
-
-    /// Une personne par adresse d'une liste « Nom <adresse> », complétée par ce que l'IA a
-    /// trouvé pour cette adresse. La société vient du domaine quand rien d'autre ne la donne.
-    private func mailboxPeople(enrichedWith ai: [Person]) -> [Person] {
-        rules.mailboxes.map { box in
-            var person = ai.first { $0.emails.contains { $0.caseInsensitiveCompare(box.email) == .orderedSame } } ?? Person()
-            if person.givenName.isEmpty, person.familyName.isEmpty {
-                (person.givenName, person.familyName) = RuleExtractor.splitName(box.name)
-            }
-            if person.emails.isEmpty { person.emails = [box.email] }
-            let domain = RuleExtractor.domain(of: box.email)
-            if person.organization.isEmpty, !RuleExtractor.personalDomains.contains(domain) {
-                person.organization = RuleExtractor.organizationLabel(fromDomain: domain) ?? ""
-            }
-            return person
-        }
-    }
-
     private func applyFinal(_ extraction: AIExtraction.PartiallyGenerated?) {
-        // Une personne répétée par le modèle ne compte qu'une fois.
-        var seen = Set<String>()
-        var people = (extraction?.people ?? [])
-            .filter { person in
-                let key = AIExtractor.identityKey(person)
-                return key.isEmpty || seen.insert(key).inserted
-            }
-            .map(grounded)
-            .filter(\.hasIdentity)
-        // En-tête d'e-mail, invitation : l'IA ne retient souvent qu'une personne de la liste,
-        // les règles les voient toutes.
-        if rules.mailboxes.count >= 2, people.count < rules.mailboxes.count {
-            people = mailboxPeople(enrichedWith: people)
-        }
+        let people = merge.people(from: (extraction?.people ?? []).map(\.values))
 
         if people.count <= 1 {
             // Une seule personne : l'IA affine l'analyse locale.
@@ -328,21 +236,9 @@ final class AnalysisEngine {
 
     /// Fiche unique : les règles fournissent e-mails, numéros et liens (fiables),
     /// l'IA fournit noms, poste, société et adresse.
-    private func settle(_ card: CardModel, with person: Person?) {
-        let pairs: [(FieldKind, String, String)] = [
-            (.givenName, person?.givenName ?? "", rules.givenName),
-            (.familyName, person?.familyName ?? "", rules.familyName),
-            (.jobTitle, person?.jobTitle ?? "", rules.jobTitle),
-            (.departmentName, person?.department ?? "", rules.department),
-            (.organizationName, person?.organization ?? "", rules.organization)
-        ]
-        var values = Dictionary(uniqueKeysWithValues: pairs.map { kind, ai, rule in (kind, ai.isEmpty ? rule : ai) })
-        // Service identique à la société une fois l'IA et les règles combinées : on ne garde que la société.
-        if TextTools.isSameValue(values[.departmentName] ?? "", values[.organizationName] ?? "") {
-            values[.departmentName] = ""
-        }
-        for (kind, _, _) in pairs {
-            setFinal(kind, values[kind] ?? "", on: card)
+    private func settle(_ card: CardModel, with person: AIMerge.Person?) {
+        for field in merge.singleCardFields(person) {
+            setFinal(field.kind, field.value, on: card)
         }
         // Si l'IA a trouvé le prénom et le nom, l'éventuel deuxième prénom deviné par les règles n'a plus lieu d'être.
         if let person, !person.givenName.isEmpty, !person.familyName.isEmpty, !card.edited.contains(.middleName) {
@@ -351,30 +247,16 @@ final class AnalysisEngine {
         guard let person else { return }
 
         if !card.edited.contains(.phones) {
-            // Type de ligne indiqué par l'IA pour les numéros sans étiquette dans le texte.
-            for index in card.draft.phones.indices where card.draft.phones[index].labelIsGuess {
-                let tail = String(TextTools.digits(card.draft.phones[index].value).suffix(8))
-                if let match = person.phones.first(where: { TextTools.digits($0.number).hasSuffix(tail) }),
-                   let label = Self.label(forKind: match.kind) {
-                    card.draft.phones[index].label = label
-                    card.draft.phones[index].labelIsGuess = false
-                }
-            }
-            // Numéros vus par l'IA mais pas par les règles.
-            let known = Set(card.draft.phones.map { String(TextTools.digits($0.original ?? $0.value).suffix(8)) })
-            for phone in person.phones where !known.contains(String(TextTools.digits(phone.number).suffix(8))) {
-                let label = Self.label(forKind: phone.kind)
-                card.draft.phones.append(LabeledEntry(label: label ?? CNLabelWork, value: phone.number, original: phone.number, labelIsGuess: label == nil))
-            }
+            card.draft.phones = merge.singleCardPhones(card.draft.phones, adding: person)
         }
         if person.hasAddress, !card.edited.contains(.addresses) {
-            card.draft.addresses = [Self.address(from: person)]
+            card.draft.addresses = [AIMerge.address(from: person)]
             card.flashField(.addresses)
         }
     }
 
     /// Plusieurs personnes : chaque fiche ne reçoit que ses propres coordonnées.
-    private func settleMulti(_ card: CardModel, with person: Person) {
+    private func settleMulti(_ card: CardModel, with person: AIMerge.Person) {
         setFinal(.givenName, person.givenName, on: card)
         setFinal(.familyName, person.familyName, on: card)
         setFinal(.jobTitle, person.jobTitle, on: card)
@@ -383,37 +265,12 @@ final class AnalysisEngine {
         if !card.edited.contains(.namePrefix) { card.draft.text[.namePrefix] = "" }
         if !card.edited.contains(.middleName) { card.draft.text[.middleName] = "" }
 
-        if !card.edited.contains(.emails) {
-            card.draft.emails = person.emails.map { LabeledEntry(label: Self.emailLabel($0), value: $0) }
-        }
-        if !card.edited.contains(.phones) {
-            card.draft.phones = person.phones.map { phone in
-                // On reprend l'écriture d'origine du numéro quand les règles l'ont vu.
-                let tail = String(TextTools.digits(phone.number).suffix(8))
-                let rule = rules.phones.first { $0.digits.hasSuffix(tail) }
-                let raw = rule?.raw ?? phone.number
-                let label = rule?.hint?.label ?? Self.label(forKind: phone.kind)
-                return LabeledEntry(label: label ?? CNLabelWork, value: raw, original: raw, labelIsGuess: label == nil)
-            }
-        }
-        if !card.edited.contains(.addresses) {
-            card.draft.addresses = person.hasAddress ? [Self.address(from: person)] : []
-        }
-        // Site de l'entreprise : celui qui correspond au domaine de l'e-mail.
-        if !card.edited.contains(.urls) {
-            let domains = Set(person.emails.map(RuleExtractor.domain(of:)))
-            card.draft.urls = rules.urls.filter { url in
-                let host = TextTools.normalizedURLKey(url).split(separator: "/").first.map(String.init) ?? ""
-                return domains.contains { host == $0 || host.hasSuffix("." + $0) }
-            }.map { LabeledEntry(label: CNLabelWork, value: $0) }
-        }
-        // Profil LinkedIn : celui dont l'adresse contient le nom de la personne.
-        if !card.edited.contains(.socialProfiles) {
-            let family = TextTools.normalizeForMatch(person.familyName).replacingOccurrences(of: " ", with: "")
-            card.draft.socialProfiles = rules.socials.filter { profile in
-                !family.isEmpty && TextTools.normalizeForMatch(profile.url).replacingOccurrences(of: " ", with: "").contains(family)
-            }
-        }
+        let contacts = merge.multiCardContacts(person)
+        if !card.edited.contains(.emails) { card.draft.emails = contacts.emails }
+        if !card.edited.contains(.phones) { card.draft.phones = contacts.phones }
+        if !card.edited.contains(.addresses) { card.draft.addresses = contacts.address.map { [$0] } ?? [] }
+        if !card.edited.contains(.urls) { card.draft.urls = contacts.urls }
+        if !card.edited.contains(.socialProfiles) { card.draft.socialProfiles = contacts.socials }
     }
 
     private func setFinal(_ kind: FieldKind, _ value: String, on card: CardModel) {
@@ -423,27 +280,6 @@ final class AnalysisEngine {
             card.draft.text[kind] = value
             if !value.isEmpty { card.flashField(kind) }
         }
-    }
-
-    private static func label(forKind kind: String) -> String? {
-        switch kind.lowercased() {
-        case "mobile": return CNLabelPhoneNumberMobile
-        case "work": return CNLabelWork
-        case "main": return CNLabelPhoneNumberMain
-        case "fax": return CNLabelPhoneNumberWorkFax
-        case "home": return CNLabelHome
-        default: return nil
-        }
-    }
-
-    private static func address(from person: Person) -> PostalEntry {
-        var entry = PostalEntry()
-        entry.street = person.street
-        entry.postalCode = person.postalCode
-        entry.city = TextTools.isAllCaps(person.city) ? TextTools.capitalizeName(person.city) : person.city
-        entry.country = person.country
-        entry.isoCountryCode = CountryResolver.isoCode(forCountry: person.country) ?? ""
-        return entry
     }
 
     // MARK: Finitions
@@ -478,16 +314,18 @@ final class AnalysisEngine {
     func refreshDuplicate(_ card: CardModel) {
         let previous = card.duplicate?.identifier
         card.duplicate = contacts.findDuplicate(for: card.draft)
-        if let duplicate = card.duplicate, duplicate.identifier != previous {
-            card.saveMode = .update
-        } else if card.duplicate == nil {
-            card.saveMode = .create
+        let suggested: SaveMode = card.duplicate?.suggestsUpdate(of: card.draft) == true ? .update : .create
+        // La proposition suit l'analyse (le nom définitif arrive avec l'IA), sauf si
+        // l'utilisateur a déjà fait son choix pour ce doublon.
+        if card.duplicate?.identifier != previous || card.saveMode == card.suggestedSaveMode {
+            card.saveMode = suggested
         }
+        card.suggestedSaveMode = suggested
     }
 
     private func fetchLogoIfNeeded(_ card: CardModel) {
         guard settings.fetchLogos, card.logoState == .idle,
-              let domain = LogoFetcher.domain(emails: card.draft.emails.map(\.value), urls: card.draft.urls.map(\.value))
+              let domain = LogoFetcher.domain(emails: card.draft.emails.map(\.value))
         else { return }
         card.logoState = .loading
         Task { [weak card] in

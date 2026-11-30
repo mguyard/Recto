@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Liste les clés de traduction utilisées dans le code (L10n.t / L10n.f)."""
+"""Liste les clés de traduction utilisées dans le code (L10n.t / L10n.f, et les
+LocalizedStringResource("…") des actions Raccourcis)."""
 import re, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PATTERN = re.compile(r'L10n\.(?:t|f)\(\s*"((?:[^"\\]|\\.)*)"')
+PATTERN = re.compile(r'(?:L10n\.(?:t|f)|LocalizedStringResource)\(\s*"((?:[^"\\]|\\.)*)"')
 
 def unescape(swift_literal: str) -> str:
     out, i = [], 0

@@ -80,6 +80,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
             analyzeClipboard: { [weak self] in self?.runFromPopover { _ in AppController.shared.analyzeClipboard() } },
             newCard: { [weak self] in self?.runFromPopover { _ in AppController.shared.newEmptyCard() } },
             openSettings: { [weak self] in self?.runFromPopover { _ in AppController.shared.openSettings() } },
+            openAbout: { [weak self] in self?.runFromPopover { _ in AppController.shared.openSettings(tab: .about) } },
             reopenCard: { [weak self] id in self?.runFromPopover { _ in AppController.shared.reopen(id) } },
             close: { [weak self] in self?.popover.performClose(nil) }
         )))
@@ -114,6 +115,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
         previousApp = NSWorkspace.shared.frontmostApplication
         if previousApp?.bundleIdentifier == Bundle.main.bundleIdentifier { previousApp = nil }
         searchModel.prepare()
+        UpdateChecker.shared.checkIfDue()
         if popover.contentViewController == nil {
             popover.contentViewController = makePopoverContent()
         }

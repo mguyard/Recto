@@ -17,7 +17,7 @@ enum PreviewSamples {
     Tour Horizon, 12 place des Lumières
     92400 Courbevoie
     Mob. 06 12 34 56 78 | Tél. 01 40 00 12 34
-    claire.martin@hexagone.fr | www.hexagone.fr
+    claire.martin@hexagone.example | www.hexagone.example
     """
 
     static let actions = CardActions(
@@ -31,8 +31,8 @@ enum PreviewSamples {
             LabeledEntry(label: CNLabelPhoneNumberMobile, value: "+33 6 12 34 56 78", original: "06 12 34 56 78", region: "FR"),
             LabeledEntry(label: CNLabelWork, value: "+33 1 40 00 12 34", original: "01 40 00 12 34", region: "FR")
         ]
-        draft.emails = [LabeledEntry(label: CNLabelWork, value: "claire.martin@hexagone.fr")]
-        draft.urls = [LabeledEntry(label: CNLabelWork, value: "www.hexagone.fr")]
+        draft.emails = [LabeledEntry(label: CNLabelWork, value: "claire.martin@hexagone.example")]
+        draft.urls = [LabeledEntry(label: CNLabelWork, value: "www.hexagone.example")]
         draft.addresses = [PostalEntry(
             street: "Tour Horizon\n12 place des Lumières", postalCode: "92400", city: "Courbevoie",
             country: "France", isoCountryCode: "FR"
@@ -86,7 +86,7 @@ enum PreviewSamples {
         existing.familyName = "Martin"
         existing.jobTitle = "Chef de projet infrastructure"
         existing.organizationName = "Hexagone SA"
-        existing.emailAddresses = [CNLabeledValue(label: CNLabelWork, value: "claire.martin@hexagone.fr" as NSString)]
+        existing.emailAddresses = [CNLabeledValue(label: CNLabelWork, value: "claire.martin@hexagone.example" as NSString)]
         // Ancien mobile et ancienne adresse : montrent le choix Ajouter / Remplacer.
         existing.phoneNumbers = [CNLabeledValue(label: CNLabelPhoneNumberMobile, value: CNPhoneNumber(stringValue: "+33 6 98 76 54 32"))]
         let oldAddress = CNMutablePostalAddress()
@@ -109,17 +109,17 @@ enum PreviewSamples {
     static func searchModel() -> ContactSearchModel {
         let model = ContactSearchModel()
         model.useSamples([
-            ("Claire Martin", "Responsable infrastructure & sécurité", "Groupe Hexagone", "claire.martin@hexagone.fr", "+33 6 12 34 56 78"),
-            ("Marc Dubois", "Architecte réseau", "Groupe Hexagone", "marc.dubois@hexagone.fr", "+33 6 22 33 44 55"),
-            ("Martine Roux", "Acheteuse", "Ville de Saint-Rémy", "m.roux@saint-remy.fr", "+33 1 30 00 00 00"),
-            ("Omar Haddad", "RSSI", "Banque Rivière", "omar.haddad@banque-riviere.fr", "+33 6 99 88 77 66")
+            ("Claire Martin", "Responsable infrastructure & sécurité", "Groupe Hexagone", "claire.martin@hexagone.example", "+33 6 12 34 56 78"),
+            ("Marc Dubois", "Architecte réseau", "Groupe Hexagone", "marc.dubois@hexagone.example", "+33 6 22 33 44 55"),
+            ("Martine Roux", "Acheteuse", "Ville de Saint-Rémy", "m.roux@saint-remy.example", "+33 1 30 00 00 00"),
+            ("Omar Haddad", "RSSI", "Banque Rivière", "omar.haddad@banque-riviere.example", "+33 6 99 88 77 66")
         ], query: "mar")
         return model
     }
 
     static let searchActions = SearchActions(
         analyzeSelection: {}, captureArea: {}, scanWithIPhone: {},
-        analyzeClipboard: {}, newCard: {}, openSettings: {}, reopenCard: { _ in }, close: {}
+        analyzeClipboard: {}, newCard: {}, openSettings: {}, openAbout: {}, reopenCard: { _ in }, close: {}
     )
 
     static func card(_ session: CaptureSession) -> some View {

@@ -3,123 +3,6 @@ import Contacts
 import Observation
 import SwiftUI
 
-/// Contact allégé pour la recherche rapide.
-struct SearchEntry: Identifiable {
-    let id: String
-    let name: String
-    let organization: String
-    let jobTitle: String
-    let emails: [String]
-    let phones: [String]
-    let searchKey: String
-
-    var initials: String {
-        let words = name.split(separator: " ")
-        return words.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
-    }
-
-    var subtitle: String {
-        [jobTitle, organization].filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-}
-
-/// Charge les contacts en arrière-plan et filtre au fil de la frappe.
-@MainActor
-@Observable
-final class ContactSearchModel {
-    var query = ""
-    private(set) var results: [SearchEntry] = []
-    var selectedIndex = 0
-    private(set) var isLoading = false
-    /// Données d'exemple (aperçus Xcode) : pas besoin de l'accès à Contacts.
-    private(set) var isSample = false
-    private var all: [SearchEntry] = []
-
-    /// Charge les contacts à l'ouverture du panneau (quelques dizaines de ms).
-    func prepare() {
-        selectedIndex = 0
-        guard ContactsService.shared.isAuthorized else {
-            all = []
-            filter()
-            return
-        }
-        isLoading = true
-        Task {
-            let entries = await Task.detached(priority: .userInitiated) { Self.loadAll() }.value
-            self.all = entries
-            self.isLoading = false
-            self.filter()
-        }
-    }
-
-    nonisolated private static func loadAll() -> [SearchEntry] {
-        let store = CNContactStore()
-        let keys: [CNKeyDescriptor] = [
-            CNContactIdentifierKey, CNContactGivenNameKey, CNContactFamilyNameKey, CNContactOrganizationNameKey,
-            CNContactJobTitleKey, CNContactEmailAddressesKey, CNContactPhoneNumbersKey, CNContactNicknameKey
-        ].map { $0 as CNKeyDescriptor } + [CNContactFormatter.descriptorForRequiredKeys(for: .fullName)]
-        let request = CNContactFetchRequest(keysToFetch: keys)
-        request.sortOrder = .userDefault
-        var entries: [SearchEntry] = []
-        try? store.enumerateContacts(with: request) { contact, _ in
-            let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
-            let display = name.isEmpty ? contact.organizationName : name
-            guard !display.isEmpty else { return }
-            let emails = contact.emailAddresses.map { $0.value as String }
-            let phones = contact.phoneNumbers.map { $0.value.stringValue }
-            let key = TextTools.normalizeForMatch(
-                [display, contact.nickname, contact.organizationName, contact.jobTitle, emails.joined(separator: " ")].joined(separator: " ")
-            ) + " " + phones.map(TextTools.digits).joined(separator: " ")
-            entries.append(SearchEntry(
-                id: contact.identifier, name: display, organization: name.isEmpty ? "" : contact.organizationName,
-                jobTitle: contact.jobTitle, emails: emails, phones: phones, searchKey: key
-            ))
-        }
-        return entries
-    }
-
-    /// Vide tout à la fermeture du panneau.
-    func release() {
-        query = ""
-        all = []
-        results = []
-        selectedIndex = 0
-    }
-
-    func filter() {
-        let tokens = TextTools.normalizeForMatch(query).split(separator: " ").map(String.init)
-        if tokens.isEmpty {
-            let recent = AppSettings.shared.recentContactIDs
-            results = recent.compactMap { id in all.first { $0.id == id } }
-        } else {
-            let digits = TextTools.digits(query)
-            results = Array(all.lazy.filter { entry in
-                tokens.allSatisfy { entry.searchKey.contains($0) } || (digits.count >= 4 && entry.searchKey.contains(digits))
-            }.prefix(40))
-        }
-        selectedIndex = min(selectedIndex, max(results.count - 1, 0))
-    }
-}
-
-#if DEBUG
-extension ContactSearchModel {
-    /// Remplit la recherche avec des contacts d'exemple (aperçus Xcode uniquement).
-    func useSamples(_ samples: [(name: String, job: String, company: String, email: String, phone: String)], query: String) {
-        isSample = true
-        all = samples.enumerated().map { index, sample in
-            SearchEntry(
-                id: "sample-\(index)", name: sample.name, organization: sample.company, jobTitle: sample.job,
-                emails: [sample.email], phones: [sample.phone],
-                searchKey: TextTools.normalizeForMatch([sample.name, sample.company, sample.job, sample.email].joined(separator: " "))
-                    + " " + TextTools.digits(sample.phone)
-            )
-        }
-        self.query = query
-        filter()
-    }
-}
-#endif
-
 struct SearchActions {
     var analyzeSelection: () -> Void
     var captureArea: () -> Void
@@ -127,6 +10,8 @@ struct SearchActions {
     var analyzeClipboard: () -> Void
     var newCard: () -> Void
     var openSettings: () -> Void
+    /// Réglages › À propos (annonce d'une nouvelle version).
+    var openAbout: () -> Void
     var reopenCard: (UUID) -> Void
     var close: () -> Void
 }
@@ -138,6 +23,8 @@ struct SearchView: View {
     @ObservedObject var contacts = ContactsService.shared
     @State private var menu: PanelMenu?
     private let background = BackgroundCards.shared
+    private let history = SaveHistory.shared
+    private let updates = UpdateChecker.shared
     /// Repère du panneau, pour placer le menu « … » sous son bouton.
     static let panelSpace = "searchPanel"
 
@@ -148,8 +35,12 @@ struct SearchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Marges plus larges que le reste : les angles arrondis du panneau
+            // rapprochent visuellement les boutons des bords.
             captureBar
-                .padding(12)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
 
             if !background.sessions.isEmpty {
                 BackgroundSection(sessions: background.sessions, reopen: actions.reopenCard)
@@ -157,8 +48,14 @@ struct SearchView: View {
                     .padding(.bottom, 10)
             }
 
+            if let record = history.last {
+                LastSaveRow(record: record) { AppController.shared.undoLastSave() }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 10)
+            }
+
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
                 SearchField(text: $model.query, placeholder: L10n.t("Search contacts"), onMove: move, onSubmit: openSelected, onEscape: closeMenu)
                     .onChange(of: model.query) { _, _ in model.filter() }
                 if model.isLoading { ProgressView().controlSize(.small) }
@@ -171,12 +68,34 @@ struct SearchView: View {
             resultsList
                 .frame(height: 300)
 
+            if let release = updates.available {
+                Button(action: actions.openAbout) {
+                    HStack(spacing: 10) {
+                        AppTile(symbol: "arrow.down", colors: TilePalette.indigo, size: 22)
+                        Text(L10n.f("Recto %@ is available", release.version)).font(.callout.weight(.semibold))
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(Color(rgb: 0x6B5CF6).opacity(0.2), in: .rect(cornerRadius: 12))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
+            }
+
             Divider()
             HStack {
                 Text(L10n.t("Drop text, an image or a vCard on the menu bar icon"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
+                Text(verbatim: "Recto \(UpdateChecker.currentVersion)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.tertiary)
                 Button {
                     actions.openSettings()
                 } label: {
@@ -184,11 +103,12 @@ struct SearchView: View {
                 }
                 .buttonStyle(.borderless)
                 .help(L10n.t("Settings…"))
+                .accessibilityLabel(L10n.t("Settings…"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
         }
-        .frame(width: 400)
+        .frame(width: 420)
         .coordinateSpace(.named(Self.panelSpace))
         .overlay {
             if let menu {
@@ -205,8 +125,8 @@ struct SearchView: View {
     }
 
     private var captureBar: some View {
-        GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
+        GlassEffectContainer(spacing: 6) {
+            HStack(spacing: 6) {
                 CaptureButton(title: L10n.t("Selection"), symbol: "text.cursor", action: actions.analyzeSelection)
                 CaptureButton(title: L10n.t("Screen"), symbol: "viewfinder", action: actions.captureArea)
                 CaptureButton(title: "iPhone", symbol: "iphone", action: actions.scanWithIPhone)
@@ -220,7 +140,7 @@ struct SearchView: View {
     private var resultsList: some View {
         if !contacts.isAuthorized && !model.isSample {
             VStack(spacing: 10) {
-                Image(systemName: "person.crop.circle.badge.questionmark").font(.largeTitle).foregroundStyle(.secondary)
+                Image(systemName: "person.crop.circle.badge.questionmark").font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
                 Text(L10n.t("Recto needs access to your contacts to search them."))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
@@ -236,6 +156,7 @@ struct SearchView: View {
         } else if model.results.isEmpty {
             VStack(spacing: 6) {
                 Image(systemName: model.query.isEmpty ? "clock" : "person.crop.circle.badge.xmark")
+                    .accessibilityHidden(true)
                     .font(.title)
                     .foregroundStyle(.tertiary)
                 Text(model.query.isEmpty ? L10n.t("Contacts you save with Recto will appear here.") : L10n.t("No matching contact"))
@@ -360,6 +281,32 @@ private struct SearchField: NSViewRepresentable {
     }
 }
 
+/// Dernier enregistrement, annulable jusqu'au suivant ou à la fermeture de Recto.
+private struct LastSaveRow: View {
+    let record: SaveRecord
+    let undo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L10n.t("Last saved")).font(.caption).foregroundStyle(.secondary)
+                Text(record.title).font(.callout.weight(.medium)).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button(L10n.t("Undo"), action: undo)
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                .help(L10n.t("Deletes the created contacts and restores updated cards as they were"))
+        }
+        .padding(8)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
 /// Fiches mises en arrière-plan : état de l'analyse, clic pour rouvrir.
 private struct BackgroundSection: View {
     let sessions: [CaptureSession]
@@ -431,9 +378,9 @@ private struct BackgroundRow: View {
         case .running:
             ProgressView().controlSize(.small)
         case .failed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
         default:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
         }
     }
 
@@ -454,10 +401,11 @@ private struct CaptureButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 15, weight: .medium))
-                Text(title).font(.caption2).lineLimit(1)
+                Image(systemName: symbol).font(.system(size: 15, weight: .medium)).accessibilityHidden(true)
+                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .frame(width: 62, height: 44)
+            // Largeur partagée : les cinq boutons occupent la barre sans en déborder.
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.glass)
     }
@@ -531,6 +479,7 @@ private struct SearchRow: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SearchView.panelSpace)) } action: { moreFrame = $0 }
             .background(AnchorView(anchor: moreAnchor))
             .help(L10n.t("More"))
+            .accessibilityLabel(L10n.t("More"))
         }
     }
 
@@ -571,162 +520,6 @@ private struct SearchRow: View {
         } catch {
             HUD.show(L10n.t("This contact could not be shared"), symbol: "exclamationmark.triangle")
         }
-    }
-}
-
-/// Référence vers une vue AppKit, remplie par `AnchorView`.
-final class ViewAnchor {
-    weak var view: NSView?
-}
-
-/// Vue vide posée derrière un bouton SwiftUI : donne à AppKit un point d'ancrage.
-private struct AnchorView: NSViewRepresentable {
-    let anchor: ViewAnchor
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        anchor.view = view
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        anchor.view = nsView
-    }
-}
-
-/// Sélecteur de partage du système. Gardé en vie jusqu'au choix d'un service :
-/// le panneau, et la ligne qui l'a ouvert, peuvent se fermer entre-temps.
-@MainActor
-final class SharePicker: NSObject, @preconcurrency NSSharingServicePickerDelegate {
-    private static var current: SharePicker?
-    private let picker: NSSharingServicePicker
-
-    private init(items: [Any]) {
-        picker = NSSharingServicePicker(items: items)
-        super.init()
-        picker.delegate = self
-    }
-
-    static func show(_ items: [Any], from view: NSView) {
-        let share = SharePicker(items: items)
-        current = share
-        share.picker.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
-    }
-
-    /// Service choisi, ou sélecteur refermé sans choix : plus rien à garder.
-    func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?) {
-        Self.current = nil
-    }
-}
-
-/// Entrée du menu « … » d'un contact (nil : séparateur).
-struct PanelMenuItem: Identifiable {
-    let id = UUID()
-    let title: String?
-    let action: () -> Void
-
-    init(_ title: String, action: @escaping () -> Void) {
-        self.title = title
-        self.action = action
-    }
-
-    private init() {
-        title = nil
-        action = {}
-    }
-
-    static var separator: PanelMenuItem { PanelMenuItem() }
-}
-
-/// Menu « … » ouvert au-dessus d'un contact.
-struct PanelMenu {
-    let items: [PanelMenuItem]
-    /// Cadre du bouton « … » dans le panneau.
-    let anchor: CGRect
-}
-
-/// Menu « … » dessiné dans le panneau, à l'allure d'un menu macOS. Un vrai menu AppKit
-/// ouvert au premier clic était refermé aussitôt par macOS : le panneau s'ouvre sans que
-/// Recto soit activé (l'icône appartient au Centre de contrôle), et l'activation provoquée
-/// par ce clic fermait le menu. Dessiné dans le panneau, il n'est plus concerné.
-private struct PanelMenuView: View {
-    let menu: PanelMenu
-    let dismiss: () -> Void
-    @State private var hovered: UUID?
-    @State private var size = CGSize.zero
-
-    var body: some View {
-        GeometryReader { panel in
-            ZStack(alignment: .topLeading) {
-                // Un clic à côté referme le menu, sans atteindre ce qui est dessous.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: dismiss)
-                card
-                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-                    .offset(origin(in: panel.size))
-            }
-        }
-    }
-
-    private var card: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(menu.items) { item in
-                if let title = item.title {
-                    Button {
-                        dismiss()
-                        item.action()
-                    } label: {
-                        Text(title)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(hovered == item.id ? Color.white : Color.primary)
-                            .background(
-                                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(hovered == item.id ? Color.accentColor : .clear)
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { hovered = $0 ? item.id : (hovered == item.id ? nil : hovered) }
-                } else {
-                    Divider().padding(.horizontal, 10).padding(.vertical, 4)
-                }
-            }
-        }
-        .padding(5)
-        .frame(minWidth: 180)
-        .fixedSize()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
-        .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
-    }
-
-    /// Sous le bouton, aligné sur son bord droit ; au-dessus s'il manque de place en bas.
-    private func origin(in panel: CGSize) -> CGSize {
-        let x = min(max(menu.anchor.maxX - size.width, 6), panel.width - size.width - 6)
-        let below = menu.anchor.maxY + 4
-        let y = below + size.height <= panel.height - 6 ? below : max(menu.anchor.minY - 4 - size.height, 6)
-        return CGSize(width: x, height: y)
-    }
-}
-
-private struct ActionIcon: View {
-    let symbol: String
-    let help: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 24, height: 24)
-        }
-        .buttonStyle(.borderless)
-        .background(Circle().fill(Color.primary.opacity(0.07)))
-        .help(help)
     }
 }
 

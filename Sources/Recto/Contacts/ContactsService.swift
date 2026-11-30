@@ -118,6 +118,16 @@ struct DuplicateMatch {
 
     var identifier: String { contact.identifier }
 
+    /// Mettre à jour la fiche existante est-il le bon choix par défaut ? Un numéro commun ne
+    /// suffit pas (ligne partagée, collègue) : il faut aussi le même nom. Sinon la fiche
+    /// existante est seulement signalée, et l'utilisateur choisit.
+    func suggestsUpdate(of draft: ContactDraft) -> Bool {
+        reason != .phone || TextTools.isSameName(
+            givenName: draft.value(.givenName), familyName: draft.value(.familyName),
+            otherGivenName: contact.givenName, otherFamilyName: contact.familyName
+        )
+    }
+
     var displayName: String {
         let name = CNContactFormatter.string(from: contact, style: .fullName) ?? ""
         return name.isEmpty ? contact.organizationName : name
@@ -233,6 +243,12 @@ final class ContactsService: ObservableObject {
 
     // MARK: Doublons
 
+    /// Lignes communes à une entreprise, ignorées pour repérer un doublon.
+    static let sharedLineLabels: Set<String> = [
+        CNLabelPhoneNumberMain, CNLabelPhoneNumberWorkFax, CNLabelPhoneNumberHomeFax,
+        CNLabelPhoneNumberOtherFax, CNLabelPhoneNumberPager
+    ]
+
     func findDuplicate(for draft: ContactDraft) -> DuplicateMatch? {
         guard isAuthorized else { return nil }
         for email in draft.emails.map(\.value) where email.contains("@") {
@@ -241,8 +257,9 @@ final class ContactsService: ObservableObject {
                 return DuplicateMatch(contact: contact, reason: .email)
             }
         }
-        for phone in draft.phones.map(\.value) where TextTools.digits(phone).count >= 8 {
-            let predicate = CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: phone))
+        // Standard et fax sont partagés par toute une entreprise : ils ne désignent personne.
+        for phone in draft.phones where !Self.sharedLineLabels.contains(phone.label) && TextTools.digits(phone.value).count >= 8 {
+            let predicate = CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: phone.value))
             if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys).first {
                 return DuplicateMatch(contact: contact, reason: .phone)
             }
@@ -278,10 +295,17 @@ final class ContactsService: ObservableObject {
         var imageData: Data? = nil
     }
 
+    struct SaveResult {
+        let identifier: String
+        /// Valeurs que l'app Contacts n'a pas pu écrire (mise à jour d'une fiche avec note).
+        var skipped: [String] = []
+    }
+
     /// Enregistre la fiche et renvoie l'identifiant du contact.
-    func save(_ draft: ContactDraft, to target: Target, options: SaveOptions) throws -> String {
+    func save(_ draft: ContactDraft, to target: Target, options: SaveOptions) throws -> SaveResult {
         let request = CNSaveRequest()
         let contact: CNMutableContact
+        var existingContact: CNContact?
         switch target {
         case .create(let accountID, let groupID):
             contact = CNMutableContact()
@@ -294,6 +318,7 @@ final class ContactsService: ObservableObject {
             }
         case .update(let identifier):
             let existing = try store.unifiedContact(withIdentifier: identifier, keysToFetch: Self.keys)
+            existingContact = existing
             guard let mutable = existing.mutableCopy() as? CNMutableContact else { throw CocoaError(.featureUnsupported) }
             contact = mutable
             draft.filtered(excludingFields: options.excludedFields, entries: options.excludedEntries)
@@ -301,8 +326,106 @@ final class ContactsService: ObservableObject {
             if let imageData = options.imageData, !existing.imageDataAvailable { contact.imageData = imageData }
             request.update(contact)
         }
-        try store.execute(request)
-        return contact.identifier
+        do {
+            try store.execute(request)
+        } catch let error where existingContact != nil && ContactsAppBridge.isNoteRefusal(error) {
+            // Fiche avec une note (toutes les fiches Exchange) : macOS refuse, l'app Contacts accepte.
+            let skipped = try ContactsAppBridge.update(identifier: contact.identifier, from: existingContact!, to: contact)
+            return SaveResult(identifier: contact.identifier, skipped: skipped)
+        }
+        return SaveResult(identifier: contact.identifier)
+    }
+
+    // MARK: Annulation
+
+    /// Fiche telle qu'elle est dans Contacts (champs lus par Recto), pour revenir en arrière.
+    func snapshot(_ identifier: String) -> CNContact? {
+        try? store.unifiedContact(withIdentifier: identifier, keysToFetch: Self.keys)
+    }
+
+    enum UndoOutcome {
+        case undone
+        /// La fiche a changé dans Contacts depuis l'enregistrement : laissée telle quelle.
+        case modifiedSince
+        case failed
+    }
+
+    /// Annule l'enregistrement d'une fiche : supprime le contact créé, ou rend à la fiche
+    /// mise à jour ses valeurs d'avant. Seuls les champs lus par Recto sont restaurés.
+    func undo(_ entry: SaveRecord.Entry) -> UndoOutcome {
+        guard let current = snapshot(entry.identifier) else {
+            // Contact créé puis déjà supprimé : rien à faire. Fiche mise à jour introuvable : on n'invente rien.
+            return entry.before == nil ? .undone : .modifiedSince
+        }
+        guard Self.fingerprint(current) == Self.fingerprint(entry.after) else { return .modifiedSince }
+        guard let contact = current.mutableCopy() as? CNMutableContact else { return .failed }
+        let request = CNSaveRequest()
+        if let before = entry.before {
+            Self.restore(contact, from: before)
+            request.update(contact)
+        } else {
+            request.delete(contact)
+        }
+        do {
+            try store.execute(request)
+            return .undone
+        } catch where entry.before != nil && ContactsAppBridge.isNoteRefusal(error) {
+            // Même détour que pour la mise à jour : fiche avec une note.
+            let undone = try? ContactsAppBridge.update(identifier: current.identifier, from: current, to: contact)
+            return undone == nil ? .failed : .undone
+        } catch {
+            return .failed
+        }
+    }
+
+    private static func restore(_ contact: CNMutableContact, from before: CNContact) {
+        contact.namePrefix = before.namePrefix
+        contact.givenName = before.givenName
+        contact.middleName = before.middleName
+        contact.familyName = before.familyName
+        contact.previousFamilyName = before.previousFamilyName
+        contact.nameSuffix = before.nameSuffix
+        contact.nickname = before.nickname
+        contact.phoneticGivenName = before.phoneticGivenName
+        contact.phoneticFamilyName = before.phoneticFamilyName
+        contact.phoneticOrganizationName = before.phoneticOrganizationName
+        contact.organizationName = before.organizationName
+        contact.departmentName = before.departmentName
+        contact.jobTitle = before.jobTitle
+        contact.birthday = before.birthday
+        contact.phoneNumbers = before.phoneNumbers
+        contact.emailAddresses = before.emailAddresses
+        contact.postalAddresses = before.postalAddresses
+        contact.urlAddresses = before.urlAddresses
+        contact.socialProfiles = before.socialProfiles
+        contact.instantMessageAddresses = before.instantMessageAddresses
+        contact.dates = before.dates
+        contact.contactRelations = before.contactRelations
+        contact.imageData = before.imageDataAvailable ? before.imageData : nil
+    }
+
+    /// Empreinte des champs lus par Recto : montre si la fiche a changé depuis. Seules les
+    /// valeurs comptent, sans étiquette ni ordre, et sans les dates : à la synchronisation,
+    /// un compte Exchange retire les étiquettes des e-mails et les dates personnalisées
+    /// (« Ajouté depuis… »), sans que personne n'ait touché à la fiche.
+    private static func fingerprint(_ c: CNContact) -> [String] {
+        func values<T>(_ list: [CNLabeledValue<T>], _ text: (T) -> String) -> String {
+            list.map { text($0.value) }.sorted().joined(separator: "|")
+        }
+        let birthday = c.birthday.map { "\($0.year ?? 0)-\($0.month ?? 0)-\($0.day ?? 0)" } ?? ""
+        return [
+            c.namePrefix, c.givenName, c.middleName, c.familyName, c.previousFamilyName, c.nameSuffix, c.nickname,
+            c.phoneticGivenName, c.phoneticFamilyName, c.phoneticOrganizationName,
+            c.organizationName, c.departmentName, c.jobTitle, birthday,
+            values(c.phoneNumbers) { TextTools.digits($0.stringValue) },
+            values(c.emailAddresses) { ($0 as String).lowercased() },
+            values(c.postalAddresses) { CNPostalAddressFormatter.string(from: $0, style: .mailingAddress) },
+            values(c.urlAddresses) { $0 as String },
+            values(c.socialProfiles) { "\($0.service)/\($0.username)/\($0.urlString)" },
+            values(c.instantMessageAddresses) { "\($0.service)/\($0.username)" },
+            values(c.contactRelations) { $0.name },
+            c.imageDataAvailable ? String(c.imageData?.hashValue ?? 0) : ""
+        ]
     }
 
     /// Date « Ajouté depuis Outlook » : garde la trace de l'origine de la fiche.

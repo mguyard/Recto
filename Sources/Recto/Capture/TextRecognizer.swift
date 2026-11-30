@@ -5,17 +5,26 @@ import Vision
 
 /// Lecture du texte d'une image avec Vision (le moteur de « Texte en direct »), sur le Mac.
 enum TextRecognizer {
-    /// Reconnaît le texte et le remet en lignes, de haut en bas puis de gauche à droite.
-    static func text(in image: CGImage) async throws -> String {
+    /// Ce qu'on lit sur une image : le texte, et le contenu des codes (QR…) qu'elle porte.
+    struct Reading {
+        var text: String
+        var codes: [String]
+    }
+
+    /// Reconnaît le texte, remis en lignes de haut en bas puis de gauche à droite, et lit
+    /// les codes : une carte de visite porte souvent un QR code vCard.
+    static func read(_ image: CGImage) async throws -> Reading {
         try await Task.detached(priority: .userInitiated) {
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
-            request.automaticallyDetectsLanguage = true
+            let textRequest = VNRecognizeTextRequest()
+            textRequest.recognitionLevel = .accurate
+            textRequest.usesLanguageCorrection = true
+            textRequest.automaticallyDetectsLanguage = true
+            let codeRequest = VNDetectBarcodesRequest()
+            codeRequest.symbologies = [.qr, .microQR, .aztec, .dataMatrix, .pdf417]
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            try handler.perform([request])
-            let observations = request.results ?? []
-            return TextRecognizer.lines(from: observations)
+            try handler.perform([textRequest, codeRequest])
+            let codes = (codeRequest.results ?? []).compactMap(\.payloadStringValue)
+            return Reading(text: TextRecognizer.lines(from: textRequest.results ?? []), codes: codes)
         }.value
     }
 
@@ -63,7 +72,11 @@ enum TextRecognizer {
 
     /// Première page d'un PDF, rendue en image nette.
     static func cgImage(fromPDF url: URL) -> CGImage? {
-        guard let doc = PDFDocument(url: url), let page = doc.page(at: 0) else { return nil }
+        PDFDocument(url: url).flatMap(cgImage(fromPDF:))
+    }
+
+    static func cgImage(fromPDF doc: PDFDocument) -> CGImage? {
+        guard let page = doc.page(at: 0) else { return nil }
         let bounds = page.bounds(for: .mediaBox)
         let scale: CGFloat = 3
         let thumb = page.thumbnail(of: NSSize(width: bounds.width * scale, height: bounds.height * scale), for: .mediaBox)

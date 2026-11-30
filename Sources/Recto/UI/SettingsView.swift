@@ -1,32 +1,82 @@
 import ServiceManagement
 import SwiftUI
 
+// Fenêtre de réglages : barre latérale façon Réglages Système (tuiles colorées) et contenu en
+// groupes de verre, dans le style de la présentation. Les sections sont dans SettingsPanes.swift.
+
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, contacts, fields, permissions
+    case general, shortcuts, analysis, contacts, phones, extras, fields, permissions, about
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: return L10n.t("General")
+        case .shortcuts: return L10n.t("Shortcuts")
+        case .analysis: return L10n.t("Analysis")
         case .contacts: return L10n.t("Contacts")
+        case .phones: return L10n.t("Phone numbers")
+        case .extras: return L10n.t("Cleanup and extras")
         case .fields: return L10n.t("Fields")
         case .permissions: return L10n.t("Permissions")
+        case .about: return L10n.t("About")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .general: return L10n.t("Startup, language and welcome tour.")
+        case .shortcuts: return L10n.t("Available from any app.")
+        case .analysis: return L10n.t("Local rules, then Apple Intelligence, on this Mac.")
+        case .contacts: return L10n.t("Where new cards go.")
+        case .phones: return L10n.t("Format and default country.")
+        case .extras: return L10n.t("Applied when you save.")
+        case .fields: return L10n.t("Always shown on a new card.")
+        case .permissions: return L10n.t("Live status of each macOS permission.")
+        case .about: return ""
         }
     }
 
     var symbol: String {
         switch self {
-        case .general: return "gearshape"
-        case .contacts: return "person.crop.rectangle.stack"
-        case .fields: return "list.bullet.rectangle"
-        case .permissions: return "lock.shield"
+        case .general: return "gearshape.fill"
+        case .shortcuts: return "keyboard.fill"
+        case .analysis: return "apple.intelligence"
+        case .contacts: return "person.crop.rectangle.stack.fill"
+        case .phones: return "phone.fill"
+        case .extras: return "wand.and.stars"
+        case .fields: return "list.bullet.rectangle.fill"
+        case .permissions: return "lock.shield.fill"
+        case .about: return "info.circle.fill"
+        }
+    }
+
+    var colors: [Color] {
+        switch self {
+        case .general: return TilePalette.gray
+        case .shortcuts: return TilePalette.blue
+        case .analysis: return TilePalette.purple
+        case .contacts: return TilePalette.brown
+        case .phones: return TilePalette.green
+        case .extras: return TilePalette.pink
+        case .fields: return TilePalette.orange
+        case .permissions: return TilePalette.green
+        case .about: return TilePalette.indigo
+        }
+    }
+
+    @ViewBuilder
+    func tile(size: CGFloat) -> some View {
+        if self == .analysis {
+            AppleIntelligenceTile(size: size)
+        } else {
+            AppTile(symbol: symbol, colors: colors, size: size)
         }
     }
 }
 
-/// État de la fenêtre de réglages (onglet affiché, autorisations).
-/// @Observable plutôt qu'ObservableObject : le sélecteur d'onglets segmenté écrit sa
-/// sélection pendant une mise à jour SwiftUI, ce qu'un @Published signale comme erreur.
+/// État de la fenêtre de réglages (section affichée, autorisations).
+/// @Observable plutôt qu'ObservableObject : la sélection change pendant une mise à jour
+/// SwiftUI, ce qu'un @Published signale comme erreur.
 @MainActor
 @Observable
 final class SettingsState {
@@ -35,6 +85,7 @@ final class SettingsState {
     var launchAtLogin = SMAppService.mainApp.status == .enabled
     var aiAvailability = AIExtractor.availability
     var screenRecording = Permissions.screenRecordingGranted
+    var contactsAutomation = Permissions.contactsAutomationGranted
 
     /// Ne publie que les valeurs qui ont changé (voir ContactsService.refreshStatus).
     func refresh() {
@@ -42,6 +93,8 @@ final class SettingsState {
         let launchAtLogin = SMAppService.mainApp.status == .enabled
         let aiAvailability = AIExtractor.availability
         let screenRecording = Permissions.screenRecordingGranted
+        let contactsAutomation = Permissions.contactsAutomationGranted
+        if self.contactsAutomation != contactsAutomation { self.contactsAutomation = contactsAutomation }
         if self.accessibility != accessibility { self.accessibility = accessibility }
         if self.launchAtLogin != launchAtLogin { self.launchAtLogin = launchAtLogin }
         if self.aiAvailability != aiAvailability { self.aiAvailability = aiAvailability }
@@ -52,359 +105,116 @@ final class SettingsState {
 struct SettingsView: View {
     @Bindable var state: SettingsState
 
-    var body: some View {
-        VStack(spacing: 0) {
-            Picker("", selection: $state.tab) {
-                ForEach(SettingsTab.allCases) { tab in
-                    Label(tab.title, systemImage: tab.symbol).tag(tab)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 20)
-            .padding(.top, 34)
-            .padding(.bottom, 4)
-
-            Group {
-                switch state.tab {
-                case .general: GeneralSettings(state: state)
-                case .contacts: ContactsSettings()
-                case .fields: FieldsSettings()
-                case .permissions: PermissionsSettings(state: state)
-                }
-            }
-            .formStyle(.grouped)
-        }
-        .frame(width: 640, height: 560)
-    }
-}
-
-// MARK: - Général
-
-private struct GeneralSettings: View {
-    var state: SettingsState
-    @ObservedObject var settings = AppSettings.shared
-    @State var languageChanged = false
+    static let size = CGSize(width: 860, height: 600)
 
     var body: some View {
-        Form {
-            Section(L10n.t("Keyboard shortcuts")) {
-                ForEach(HotKeyAction.allCases) { action in
-                    LabeledContent(action.title) {
-                        ShortcutRecorder(action: action)
-                    }
-                }
-                Text(L10n.t("Select text anywhere, then press the shortcut. You can also right-click a selection › Services › Create Contact with Recto."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(L10n.t("Analysis")) {
-                Toggle(L10n.t("Use Apple Intelligence"), isOn: $settings.useAI)
-                Picker(L10n.t("Maximum time"), selection: $settings.aiTimeout) {
-                    ForEach(AppSettings.aiTimeoutChoices, id: \.self) { seconds in
-                        Text(L10n.f("%d s", seconds)).tag(seconds)
-                    }
-                }
-                .disabled(!settings.useAI)
-                switch state.aiAvailability {
-                case .available:
-                    Label(L10n.t("Available. Everything stays on this Mac."), systemImage: "checkmark.seal.fill")
-                        .foregroundStyle(.green)
-                        .font(.caption)
-                case .unavailable(let reason):
-                    Label(reason, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                        .font(.caption)
-                }
-                Text(L10n.t("Without Apple Intelligence, Recto uses its local rules: emails, phone numbers and addresses stay reliable, names and job titles are less accurate."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(L10n.t("App")) {
-                Toggle(L10n.t("Open at login"), isOn: Binding(
-                    get: { state.launchAtLogin },
-                    set: { enabled in
-                        if enabled { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
-                        state.refresh()
-                    }
-                ))
-                Picker(L10n.t("Interface language"), selection: Binding(
-                    get: { settings.interfaceLanguage },
-                    set: { settings.interfaceLanguage = $0; languageChanged = true }
-                )) {
-                    Text(L10n.t("System")).tag("system")
-                    Text("English").tag("en")
-                    Text("Français").tag("fr")
-                }
-                if languageChanged {
-                    HStack {
-                        Text(L10n.t("The new language applies after relaunching Recto."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button(L10n.t("Relaunch")) { Self.relaunch() }
-                    }
-                }
-            }
-        }
-    }
-
-    static func relaunch() {
-        let config = NSWorkspace.OpenConfiguration()
-        config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
-            DispatchQueue.main.async { NSApp.terminate(nil) }
-        }
-    }
-}
-
-// MARK: - Contacts
-
-private struct ContactsSettings: View {
-    @ObservedObject var settings = AppSettings.shared
-    @ObservedObject var contacts = ContactsService.shared
-
-    var body: some View {
-        Form {
-            Section(L10n.t("Destination")) {
-                if contacts.isAuthorized {
-                    Picker(L10n.t("Default account"), selection: $settings.defaultContainerID) {
-                        Text(L10n.t("Same as Contacts")).tag("")
-                        ForEach(contacts.accounts) { account in
-                            Label { Text(account.name) } icon: { AccountIcon(account: account) }.tag(account.id)
-                        }
-                    }
-                    Text(L10n.t("Only accounts already set up in Contacts are listed. You can change the account on each card before saving."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Button(L10n.t("Allow access to Contacts…")) {
-                        Task { await contacts.requestAccess() }
-                    }
-                }
-            }
-
-            if contacts.isAuthorized {
-                Section(L10n.t("Default group per account")) {
-                    ForEach(contacts.accounts) { account in
-                        GroupRow(account: account)
-                    }
-                }
-            }
-
-            Section(L10n.t("Phone numbers")) {
-                Toggle(L10n.t("Convert to international format"), isOn: $settings.internationalPhones)
-                Picker(L10n.t("Default country"), selection: $settings.defaultRegion) {
-                    ForEach(CountryResolver.allRegionCodes, id: \.self) { code in
-                        Text(verbatim: "\(CountryResolver.flag(for: code))  \(CountryResolver.localizedName(for: code))").tag(code)
-                    }
-                }
-                Text(L10n.t("When a number has no country code, Recto uses the country of the address, then the email or website domain (.fr, .de…), then this default country."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(L10n.t("Cleanup and extras")) {
-                Toggle(L10n.t("Fix names written in capitals (DUPONT → Dupont)"), isOn: $settings.fixCapitals)
-                Toggle(L10n.t("Add an \u{201C}Added from…\u{201D} date with the source app"), isOn: $settings.addOriginDate)
-                Toggle(L10n.t("Use the company logo as contact photo"), isOn: $settings.fetchLogos)
-                Text(L10n.t("The logo is downloaded only from the company's own website (the email domain). Personal domains such as gmail.com are ignored. An existing photo is never replaced."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-private struct GroupRow: View {
-    let account: AccountInfo
-    @ObservedObject var settings = AppSettings.shared
-    @ObservedObject var contacts = ContactsService.shared
-
-    var body: some View {
-        let groups = contacts.groups(inAccount: account.id)
-        LabeledContent {
-            if account.supportsGroups {
-                Picker("", selection: Binding(
-                    get: { settings.defaultGroups[account.id] },
-                    set: { settings.defaultGroups[account.id] = $0 }
-                )) {
-                    Text(L10n.t("No group")).tag(String?.none)
-                    ForEach(groups) { group in
-                        Text(group.name).tag(String?.some(group.id))
-                    }
-                }
-                .labelsHidden()
-                .disabled(groups.isEmpty)
-                .fixedSize()
-            } else {
-                Text(L10n.t("Not available"))
-                    .foregroundStyle(.secondary)
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Label { Text(account.name) } icon: { AccountIcon(account: account) }
-                if !account.supportsGroups {
-                    Text(L10n.t("Exchange accounts don't support groups on macOS."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else if groups.isEmpty {
-                    Text(L10n.t("No groups in this account. Create them in the Contacts app."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Champs
-
-private struct FieldsSettings: View {
-    @ObservedObject var settings = AppSettings.shared
-
-    var body: some View {
-        Form {
-            Section {
-                Text(L10n.t("Choose the fields always shown on a new card. Fields filled by the analysis always appear, and \u{201C}Add Field\u{201D} adds any other one."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(FieldSection.allCases) { section in
-                Section(section.title) {
-                    ForEach(FieldKind.allCases.filter { $0.section == section }) { kind in
-                        Toggle(kind.title, isOn: Binding(
-                            get: { settings.template.contains(kind) },
-                            set: { on in
-                                if on { settings.template.insert(kind) } else { settings.template.remove(kind) }
+        HStack(spacing: 0) {
+            SettingsSidebar(state: state)
+                .frame(width: 260)
+            Divider().opacity(0.5)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if state.tab != .about {
+                        HStack(spacing: 14) {
+                            state.tab.tile(size: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(state.tab.title).font(.system(size: 22, weight: .bold))
+                                    .accessibilityAddTraits(.isHeader)
+                                Text(state.tab.subtitle).font(.callout).foregroundStyle(.secondary)
                             }
-                        ))
+                        }
+                        .padding(.bottom, 4)
                     }
+                    pane
                 }
+                // Pas besoin d'occuper toute la largeur : les réglages restent groupés.
+                .frame(maxWidth: 520, alignment: .leading)
+                .padding(.horizontal, 32)
+                .padding(.top, 44)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Section {
-                Button(L10n.t("Restore default fields")) {
-                    settings.template = FieldKind.defaultTemplate
-                }
-            }
+            .id(state.tab)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background { OnboardingWallpaper(animated: false) }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private var pane: some View {
+        switch state.tab {
+        case .general: GeneralPane(state: state)
+        case .shortcuts: ShortcutsPane()
+        case .analysis: AnalysisPane(state: state)
+        case .contacts: ContactsPane()
+        case .phones: PhonesPane()
+        case .extras: ExtrasPane()
+        case .fields: FieldsPane()
+        case .permissions: PermissionsPane(state: state)
+        case .about: AboutPane()
         }
     }
 }
 
-// MARK: - Autorisations
+// MARK: - Barre latérale
 
-private struct PermissionsSettings: View {
-    var state: SettingsState
-    @ObservedObject var contacts = ContactsService.shared
+private struct SettingsSidebar: View {
+    @Bindable var state: SettingsState
+    private var updates = UpdateChecker.shared
 
-    var body: some View {
-        Form {
-            Section {
-                PermissionRow(
-                    title: L10n.t("Accessibility"),
-                    detail: L10n.t("Reads the text selected in other apps when you press the shortcut."),
-                    granted: state.accessibility,
-                    actionTitle: L10n.t("Open Settings")
-                ) {
-                    Permissions.requestAccessibility()
-                    Permissions.openAccessibilitySettings()
-                }
-                PermissionRow(
-                    title: L10n.t("Contacts"),
-                    detail: L10n.t("Saves cards, lists your accounts and groups, finds duplicates."),
-                    granted: contacts.isAuthorized,
-                    actionTitle: contacts.status == .notDetermined ? L10n.t("Allow") : L10n.t("Open Settings")
-                ) {
-                    if contacts.status == .notDetermined {
-                        Task { await contacts.requestAccess() }
-                    } else {
-                        Permissions.openContactsSettings()
-                    }
-                }
-                PermissionRow(
-                    title: L10n.t("Apple Intelligence"),
-                    detail: availabilityText,
-                    granted: state.aiAvailability == .available,
-                    actionTitle: L10n.t("Open Settings")
-                ) {
-                    Permissions.openAppleIntelligenceSettings()
-                }
-                PermissionRow(
-                    title: L10n.t("Screen Recording"),
-                    detail: L10n.t("Only for screen area capture. After allowing it, quit and reopen Recto."),
-                    granted: state.screenRecording,
-                    actionTitle: L10n.t("Open Settings")
-                ) {
-                    Permissions.requestScreenRecording()
-                    Permissions.openScreenRecordingSettings()
-                }
-            } footer: {
-                Text(L10n.t("After rebuilding the app, macOS may ask for Accessibility again: remove Recto from the list and add it back."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section(L10n.t("Services menu")) {
-                HStack {
-                    Text(L10n.t("If \u{201C}Create Contact with Recto\u{201D} is missing from the Services menu, enable it in Keyboard › Keyboard Shortcuts › Services."))
-                        .font(.callout)
-                    Spacer()
-                    Button(L10n.t("Open Settings")) { Permissions.openKeyboardShortcutsSettings() }
-                }
-            }
-        }
-    }
-
-    private var availabilityText: String {
-        switch state.aiAvailability {
-        case .available: return L10n.t("Analyzes names, job titles and companies on this Mac, without sending anything.")
-        case .unavailable(let reason): return reason
-        }
-    }
-}
-
-private struct PermissionRow: View {
-    let title: String
-    let detail: String
-    /// `nil` quand l'état ne peut pas être lu.
-    let granted: Bool?
-    let actionTitle: String
-    let action: () -> Void
+    init(state: SettingsState) { self.state = state }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundStyle(color)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: "Recto").font(.headline)
+                    Text(L10n.f("Version %@", UpdateChecker.currentVersion)).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.bottom, 14)
+
+            ForEach(SettingsTab.allCases) { tab in
+                if tab == .about { Spacer().frame(height: 12) }
+                item(tab)
             }
             Spacer()
-            if granted != true {
-                Button(actionTitle, action: action)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 48)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(.ultraThinMaterial.opacity(0.6))
+    }
+
+    private func item(_ tab: SettingsTab) -> some View {
+        let selected = state.tab == tab
+        return Button {
+            state.tab = tab
+        } label: {
+            HStack(spacing: 10) {
+                tab.tile(size: 24)
+                Text(tab.title).font(.system(size: 13.5)).foregroundStyle(selected ? .white : .primary)
+                Spacer(minLength: 4)
+                if tab == .about, updates.available != nil {
+                    Text(verbatim: "1")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.white)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(.red, in: .circle)
+                        .accessibilityLabel(L10n.t("Update available"))
+                }
             }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background {
+                if selected { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.accentColor) }
+            }
+            .contentShape(.rect)
         }
-        .padding(.vertical, 2)
-    }
-
-    private var icon: String {
-        switch granted {
-        case .some(true): return "checkmark.circle.fill"
-        case .some(false): return "xmark.circle.fill"
-        case .none: return "info.circle"
-        }
-    }
-
-    private var color: Color {
-        switch granted {
-        case .some(true): return .green
-        case .some(false): return .orange
-        case .none: return .secondary
-        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -434,6 +244,7 @@ struct ShortcutRecorder: View {
                 }
                 .buttonStyle(.borderless)
                 .help(L10n.t("Restore default"))
+                .accessibilityLabel(L10n.t("Restore default"))
             }
         }
         .onDisappear { stop() }

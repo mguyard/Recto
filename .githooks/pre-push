@@ -1,0 +1,5 @@
+#!/bin/sh
+# Vérifications de Recto avant chaque push (tests, traductions, README, compilation).
+# Activé par : git config core.hooksPath .githooks
+# Pour passer outre exceptionnellement : git push --no-verify
+exec "$(git rev-parse --show-toplevel)/Scripts/check.sh"

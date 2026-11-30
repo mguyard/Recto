@@ -70,6 +70,11 @@ final class PhoneNormalizer {
         return nil
     }
 
+    /// Exemple de numéro mobile du pays, écrit comme sur place (démonstration de la présentation).
+    func exampleNumber(for region: String) -> String? {
+        utility.getFormattedExampleNumber(forCountry: region, ofType: .mobile, withFormat: .national)
+    }
+
     /// Pays candidats pour les numéros d'une fiche, du plus fiable au moins fiable.
     static func candidateRegions(for draft: ContactDraft) -> [String] {
         var result: [String] = []

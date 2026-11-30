@@ -10,6 +10,8 @@ enum CaptureOrigin {
     case camera
     case file(name: String)
     case vCard
+    /// Action de l'app Raccourcis.
+    case shortcut
     case manual
 
     /// Nom de la source, pour l'étiquette « Ajouté depuis %@ ».
@@ -21,6 +23,7 @@ enum CaptureOrigin {
         case .camera: return "iPhone"
         case .file(let name): return name
         case .vCard: return "vCard"
+        case .shortcut: return L10n.t("Shortcuts")
         case .manual: return nil
         }
     }
@@ -32,6 +35,7 @@ enum CaptureOrigin {
         case .screenCapture: return "viewfinder"
         case .camera: return "iphone"
         case .file, .vCard: return "doc"
+        case .shortcut: return "square.stack.3d.up"
         case .manual: return "square.and.pencil"
         }
     }
@@ -74,6 +78,9 @@ final class CardModel: Identifiable {
 
     var duplicate: DuplicateMatch?
     var saveMode: SaveMode = .create
+    /// Dernier choix proposé par l'analyse : tant que `saveMode` lui est égal, l'utilisateur
+    /// n'a rien changé et la proposition peut suivre l'analyse.
+    var suggestedSaveMode: SaveMode = .create
     var excludedFields: Set<FieldKind> = []
     var excludedEntries: Set<UUID> = []
     /// Ajouter ou remplacer, pour chaque nouvelle valeur multiple (choix explicites seulement).

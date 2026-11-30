@@ -8,5 +8,9 @@
 	<!-- Accès à Contacts sous « runtime renforcé » (si vous signez avec un certificat Developer ID). -->
 	<key>com.apple.security.personal-information.addressbook</key>
 	<true/>
+	<!-- Apple Events vers l'app Contacts : mise à jour des fiches qui ont une note, que macOS
+	     refuse aux apps sans l'autorisation des notes (voir ContactsAppBridge). -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
 </dict>
 </plist>

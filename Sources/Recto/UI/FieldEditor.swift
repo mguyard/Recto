@@ -63,6 +63,7 @@ private struct RemoveButton: View {
         }
         .buttonStyle(.plain)
         .help(L10n.t("Remove"))
+        .accessibilityLabel(L10n.t("Remove"))
     }
 }
 

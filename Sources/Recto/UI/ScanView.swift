@@ -9,6 +9,7 @@ struct ScanView: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                .accessibilityHidden(true)
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(.tint)
                 .symbolEffect(.variableColor.iterative, options: .repeating)

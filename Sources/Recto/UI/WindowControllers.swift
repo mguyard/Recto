@@ -173,7 +173,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     override init() {
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 560),
+            contentRect: NSRect(origin: .zero, size: SettingsView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: false
         )
@@ -182,7 +182,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .preference
-        window.contentView = NSHostingView(rootView: SettingsView(state: state))
+        window.titleVisibility = .hidden
+        let hosting = NSHostingView(rootView: SettingsView(state: state))
+        hosting.sizingOptions = []
+        window.contentView = hosting
         window.center()
         window.delegate = self
     }
@@ -191,6 +194,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         state.tab = tab
         ContactsService.shared.refreshStatus()
         state.refresh()
+        UpdateChecker.shared.checkIfDue()
         AppController.shared.bringToFront(window)
     }
 

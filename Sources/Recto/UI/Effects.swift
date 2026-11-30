@@ -102,6 +102,7 @@ struct AvatarView: View {
                 LinearGradient(colors: Palette.avatarColors(for: seed), startPoint: .topLeading, endPoint: .bottomTrailing)
                 if initials.isEmpty {
                     Image(systemName: analyzing ? "sparkles" : "person.fill")
+                        .accessibilityHidden(true)
                         .font(.system(size: size * 0.38, weight: .medium))
                         .foregroundStyle(.white.opacity(0.92))
                         .symbolEffect(.pulse, options: .repeating, isActive: analyzing)
@@ -187,10 +188,14 @@ struct AccountIcon: View {
     let account: AccountInfo
 
     var body: some View {
-        if let logo = account.logo {
-            Image(nsImage: logo)
-        } else {
-            Image(systemName: account.symbol)
+        // Décoratif : le nom du compte est écrit à côté.
+        Group {
+            if let logo = account.logo {
+                Image(nsImage: logo)
+            } else {
+                Image(systemName: account.symbol)
+            }
         }
+        .accessibilityHidden(true)
     }
 }

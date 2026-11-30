@@ -145,6 +145,13 @@ enum TextTools {
         return !na.isEmpty && na == normalizeForMatch(b)
     }
 
+    /// Même prénom et même nom, aux accents, à la casse et à la ponctuation près.
+    /// Sans nom de famille d'un côté ou de l'autre, on ne peut pas conclure : faux.
+    static func isSameName(givenName: String, familyName: String, otherGivenName: String, otherFamilyName: String) -> Bool {
+        isSameValue(familyName, otherFamilyName)
+            && normalizeForMatch(givenName) == normalizeForMatch(otherGivenName)
+    }
+
     /// La valeur n'est qu'un domaine d'e-mail ou de site recopié tel quel
     /// (« nordlicht-studio.example »). Un nom écrit avec des majuscules (« Booking.com »)
     /// est gardé : c'est alors le nom de la société.

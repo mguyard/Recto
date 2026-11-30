@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import Contacts
 import SwiftUI
 import UniformTypeIdentifiers
@@ -12,6 +13,8 @@ final class AppController {
     private let contacts = ContactsService.shared
     private var sessionWindows: [UUID: SessionWindowController] = [:]
     private var settingsWindow: SettingsWindowController?
+    /// Présentation : n'existe que le temps que sa fenêtre est ouverte.
+    private var onboardingWindow: OnboardingWindowController?
     private var scanWindow: ScanWindowController?
 
     private init() {}
@@ -28,6 +31,12 @@ final class AppController {
 
     /// - Parameter previousApp: app à réactiver d'abord (quand on vient du panneau de recherche).
     func analyzeSelection(reactivating previousApp: NSRunningApplication? = nil) {
+        // Texte sélectionné dans une fenêtre de Recto (signature d'exemple de la présentation) :
+        // lu directement, sans interroger Recto par l'accessibilité.
+        if previousApp == nil, let text = Self.selectionInRectoWindow() {
+            openSession(text: text, origin: .selection(app: "Recto"))
+            return
+        }
         guard Permissions.accessibilityGranted else {
             Permissions.requestAccessibility()
             HUD.show(L10n.t("Allow Recto in Accessibility settings to read selections."), symbol: "hand.raised")
@@ -49,6 +58,14 @@ final class AppController {
         }
     }
 
+    private static func selectionInRectoWindow() -> String? {
+        guard NSApp.isActive, let view = NSApp.keyWindow?.firstResponder as? NSTextView else { return nil }
+        let range = view.selectedRange()
+        guard range.length > 0 else { return nil }
+        let text = (view.string as NSString).substring(with: range)
+        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
+    }
+
     func analyzeClipboard() {
         let pasteboard = NSPasteboard.general
         if let text = pasteboard.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -61,6 +78,14 @@ final class AppController {
     }
 
     func captureArea() {
+        // Sans l'autorisation, screencapture ne produit aucune image : on le dit plutôt que
+        // de ne rien faire (comme après une capture annulée par Échap).
+        guard Permissions.screenRecordingGranted else {
+            Permissions.requestScreenRecording()
+            HUD.show(L10n.t("Allow Recto in Screen Recording settings, then quit and reopen Recto."),
+                     symbol: "rectangle.dashed.badge.record", duration: 4)
+            return
+        }
         Task {
             guard let image = await ScreenAreaCapture.capture() else { return }
             await recognize(cgImage: image, origin: .screenCapture)
@@ -94,7 +119,17 @@ final class AppController {
 
     private func recognize(cgImage: CGImage, origin: CaptureOrigin) async {
         HUD.show(L10n.t("Reading text…"), symbol: "text.viewfinder", duration: 1.2)
-        let text = (try? await TextRecognizer.text(in: cgImage)) ?? ""
+        let reading = (try? await TextRecognizer.read(cgImage)) ?? TextRecognizer.Reading(text: "", codes: [])
+        // Code de contact (vCard, MeCard) : ses valeurs sont exactes, pas besoin d'analyse.
+        for payload in reading.codes {
+            guard let card = ContactCode.vCard(from: payload),
+                  let imported = try? CNContactVCardSerialization.contacts(with: Data(card.utf8)), !imported.isEmpty
+            else { continue }
+            presentImport(imported, sourceText: card, origin: origin)
+            return
+        }
+        // Autre code (lien vers un profil, un site) : ajouté au texte lu.
+        let text = ([reading.text] + reading.codes.compactMap(ContactCode.link(from:))).joined(separator: "\n")
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             HUD.show(L10n.t("No text found"), symbol: "text.viewfinder")
         } else {
@@ -141,12 +176,39 @@ final class AppController {
     }
 
     private func importVCard(at url: URL) {
-        guard let data = try? Data(contentsOf: url),
-              let imported = try? CNContactVCardSerialization.contacts(with: data), !imported.isEmpty else {
+        importVCard(data: (try? Data(contentsOf: url)) ?? Data(), origin: .vCard)
+    }
+
+    private func importVCard(data: Data, origin: CaptureOrigin) {
+        guard let imported = try? CNContactVCardSerialization.contacts(with: data), !imported.isEmpty else {
             HUD.show(L10n.t("This vCard could not be read"), symbol: "exclamationmark.triangle")
             return
         }
-        let session = CaptureSession(sourceText: String(data: data, encoding: .utf8) ?? "", origin: .vCard)
+        presentImport(imported, sourceText: String(data: data, encoding: .utf8) ?? "", origin: origin)
+    }
+
+    /// Fichier reçu sans chemin (action Raccourcis) : même traitement qu'un fichier déposé.
+    func open(data: Data, type: UTType?, origin: CaptureOrigin) {
+        if type?.conforms(to: .vCard) == true {
+            importVCard(data: data, origin: origin)
+        } else if type?.conforms(to: .pdf) == true {
+            guard let document = PDFDocument(data: data), let image = TextRecognizer.cgImage(fromPDF: document) else {
+                HUD.show(L10n.t("No text found"), symbol: "text.viewfinder")
+                return
+            }
+            Task { await recognize(cgImage: image, origin: origin) }
+        } else if let image = NSImage(data: data), type.map({ $0.conforms(to: .image) }) ?? true {
+            recognize(image: image, origin: origin)
+        } else if let text = String(data: data, encoding: .utf8) {
+            openSession(text: text, origin: origin)
+        } else {
+            HUD.show(L10n.t("No text found"), symbol: "text.viewfinder")
+        }
+    }
+
+    /// Fiches toutes faites (fichier vCard, code QR de contact) : mise en forme, sans analyse.
+    private func presentImport(_ imported: [CNContact], sourceText: String, origin: CaptureOrigin) {
+        let session = CaptureSession(sourceText: sourceText, origin: origin)
         let engine = AnalysisEngine(session: session)
         engine.startImport(imported)
         present(session, engine: engine)
@@ -238,6 +300,8 @@ final class AppController {
 
         var saved: [String] = []
         var failures: [String] = []
+        var undoEntries: [SaveRecord.Entry] = []
+        var skipped: [String] = []
         for card in session.includedCards {
             // Numéros saisis à la main : même mise en forme que ceux de l'analyse.
             for index in card.draft.phones.indices where card.draft.phones[index].original == nil {
@@ -261,22 +325,37 @@ final class AppController {
             }
             options.originLabel = card.saveMode == .create ? originLabel : nil
             options.imageData = card.useLogo ? card.logoData : nil
+            // Fiche existante telle qu'elle est avant l'enregistrement, pour pouvoir l'annuler.
+            let updatedID: String? = if case .update(let identifier) = target { identifier } else { nil }
+            let before = updatedID.flatMap(contacts.snapshot)
             do {
-                let id = try contacts.save(card.draft, to: target, options: options)
+                let result = try contacts.save(card.draft, to: target, options: options)
+                let id = result.identifier
+                skipped += result.skipped.filter { !$0.isEmpty }
                 card.savedIdentifier = id
                 saved.append(id)
                 settings.rememberContact(id)
+                // Sans état « avant » d'une fiche mise à jour, l'annulation la supprimerait : pas d'annulation.
+                if let after = contacts.snapshot(id), updatedID == nil || before != nil {
+                    undoEntries.append(SaveRecord.Entry(identifier: id, name: card.title, before: before, after: after))
+                }
             } catch {
                 failures.append("\(card.title) : \(error.localizedDescription)")
             }
         }
         session.isSaving = false
+        // Le dernier enregistrement remplace le précédent : seul lui reste annulable.
+        if !undoEntries.isEmpty { SaveHistory.shared.record(SaveRecord(entries: undoEntries)) }
 
         if failures.isEmpty {
             session.didSave = true
             if openAfter, let first = saved.first { contacts.openInContacts(first) }
-            let message = saved.count > 1 ? L10n.f("%lld contacts saved", saved.count) : L10n.t("Contact saved")
-            HUD.show(message, symbol: "checkmark.circle.fill")
+            var message = saved.count > 1 ? L10n.f("%lld contacts saved", saved.count) : L10n.t("Contact saved")
+            if !skipped.isEmpty {
+                message += "\n" + L10n.f("Not supported by Contacts, not added: %@", skipped.joined(separator: ", "))
+            }
+            let undo = undoEntries.isEmpty ? nil : HUD.Action(title: L10n.t("Undo")) { [weak self] in self?.undoLastSave() }
+            HUD.show(message, symbol: "checkmark.circle.fill", duration: skipped.isEmpty ? (undo == nil ? 1.8 : 6) : 8, action: undo)
             Task {
                 try? await Task.sleep(for: .milliseconds(450))
                 sessionWindows[session.id]?.close()
@@ -288,6 +367,33 @@ final class AppController {
 
     // MARK: Fenêtres
 
+    /// Annule le dernier enregistrement : contacts créés supprimés, fiches mises à jour
+    /// rendues à leur état d'avant. Une fiche modifiée depuis dans Contacts n'est pas touchée.
+    func undoLastSave() {
+        guard let record = SaveHistory.shared.last else { return }
+        SaveHistory.shared.clear()
+        var modified: [String] = []
+        var failed = false
+        for entry in record.entries {
+            switch contacts.undo(entry) {
+            case .undone:
+                if entry.before == nil { settings.forgetContact(entry.identifier) }
+            case .modifiedSince:
+                modified.append(entry.name)
+            case .failed:
+                failed = true
+            }
+        }
+        if failed {
+            HUD.show(L10n.t("The save could not be undone"), symbol: "exclamationmark.triangle")
+        } else if !modified.isEmpty {
+            HUD.show(L10n.f("Not undone: %@ was changed in Contacts since", modified.joined(separator: ", ")),
+                     symbol: "exclamationmark.triangle", duration: 4)
+        } else {
+            HUD.show(L10n.t("Save undone"), symbol: "arrow.uturn.backward.circle.fill")
+        }
+    }
+
     func openSettings(tab: SettingsTab = .general) {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
@@ -298,6 +404,23 @@ final class AppController {
             settingsWindow = controller
         }
         settingsWindow?.show(tab: tab)
+    }
+
+    /// Présentation de Recto (premier lancement, ou Réglages › Général). Le contrôleur est
+    /// créé ici et libéré à la fermeture : en dehors de ces moments, rien n'en reste en mémoire.
+    func openOnboarding() {
+        if onboardingWindow == nil {
+            let controller = OnboardingWindowController()
+            controller.onClose = { [weak self] in
+                DispatchQueue.main.async {
+                    self?.onboardingWindow = nil
+                    // La page des numéros a pu charger les métadonnées téléphoniques.
+                    self?.releaseResourcesIfIdle()
+                }
+            }
+            onboardingWindow = controller
+        }
+        onboardingWindow?.show()
     }
 
     /// Plus aucune fiche ouverte : on libère ce qui n'a servi qu'à l'analyse.

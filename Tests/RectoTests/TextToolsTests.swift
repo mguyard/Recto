@@ -60,6 +60,16 @@ struct TextToolsTests {
         #expect(!TextTools.isSameValue("", ""))
     }
 
+    @Test("Même personne : prénom et nom identiques, aux accents et à la casse près")
+    func isSameName() {
+        #expect(TextTools.isSameName(givenName: "Hélène", familyName: "DUPRÉ", otherGivenName: "helene", otherFamilyName: "Dupré"))
+        // Même numéro de standard, autre personne : pas la même fiche.
+        #expect(!TextTools.isSameName(givenName: "Camille", familyName: "Fournier", otherGivenName: "Claire", otherFamilyName: "Martin"))
+        #expect(!TextTools.isSameName(givenName: "Claire", familyName: "Martin", otherGivenName: "Sophie", otherFamilyName: "Martin"))
+        // Sans nom de famille, on ne conclut pas.
+        #expect(!TextTools.isSameName(givenName: "Claire", familyName: "", otherGivenName: "Claire", otherFamilyName: ""))
+    }
+
     @Test("Domaine recopié comme nom de société (#1)")
     func copiedDomain() {
         let domains: Set<String> = ["nordlicht-studio.example", "booking.com"]

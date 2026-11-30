@@ -5,7 +5,7 @@
 #   open Recto.xcodeproj
 #
 # Recto.xcodeproj est un fichier généré : modifiez ce fichier-ci, puis relancez `xcodegen`.
-# Votre équipe de signature se règle dans Packaging/Local.xcconfig (voir le README),
+# Votre équipe de signature se règle dans Packaging/Local.xcconfig (voir CONTRIBUTING.md),
 # pour qu'elle survive à chaque régénération.
 name: Recto
 
@@ -23,7 +23,7 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Réglages recommandés par Xcode 27.
     DEAD_CODE_STRIPPING: YES

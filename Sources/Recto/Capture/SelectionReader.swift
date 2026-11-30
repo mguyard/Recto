@@ -120,6 +120,23 @@ enum Permissions {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
     }
 
+    /// Autorisation de piloter l'app Contacts (mise à jour des fiches qui ont une note).
+    /// Lecture seule, sans demande. `nil` quand macOS ne peut pas répondre : l'app Contacts
+    /// doit être ouverte pour que l'état soit lisible, et la question n'a peut-être jamais été posée.
+    static var contactsAutomationGranted: Bool? {
+        let target = NSAppleEventDescriptor(bundleIdentifier: "com.apple.AddressBook")
+        guard let desc = target.aeDesc else { return nil }
+        switch AEDeterminePermissionToAutomateTarget(desc, typeWildCard, typeWildCard, false) {
+        case noErr: return true
+        case OSStatus(errAEEventNotPermitted): return false
+        default: return nil
+        }
+    }
+
+    static func openAutomationSettings() {
+        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+    }
+
     static func openAppleIntelligenceSettings() {
         open("x-apple.systempreferences:com.apple.Siri-Settings.extension")
     }

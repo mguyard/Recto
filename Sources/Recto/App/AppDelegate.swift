@@ -31,6 +31,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] _ in self?.registerHotKeys() }
             .store(in: &cancellables)
 
+        // Nouvelle version ? Au lancement, si la recherche automatique est activée.
+        UpdateChecker.shared.checkIfDue()
+
         let settings = AppSettings.shared
         if !settings.didOnboard {
             settings.didOnboard = true
@@ -39,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             #if !DEBUG
             try? SMAppService.mainApp.register()
             #endif
-            AppController.shared.openSettings(tab: .permissions)
+            AppController.shared.openOnboarding()
         }
     }
 

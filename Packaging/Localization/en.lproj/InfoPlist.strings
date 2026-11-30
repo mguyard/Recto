@@ -1,3 +1,4 @@
 /* Info.plist texts */
 
-"NSContactsUsageDescription" = "Recto saves the cards you confirm to Contacts, lists your accounts and groups, and looks for duplicates.";
+"NSContactsUsageDescription" = "Saves the cards you confirm to Contacts, lists your accounts and groups, and looks for duplicates.";
+"NSAppleEventsUsageDescription" = "Updates, through the Contacts app, the cards that macOS doesn't let Recto change directly (cards with a note, such as Exchange cards).";

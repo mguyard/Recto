@@ -4,7 +4,7 @@ Maintainer only. A release is a [GitHub Release](https://github.com/mguyard/Rect
 
 ## Steps
 
-1. Check that `swift test` passes. Bump `MARKETING_VERSION` in `project.yml`, with three numbers (for example `"1.2.0"`), then commit and push to `main`.
+1. Check that `swift test` passes. Bump `MARKETING_VERSION` in `project.yml`, with three numbers, then commit and push to `main`. Versions follow semantic versioning, based on the type of the pull requests merged since the last release: if at least one is a `feat`, bump the second number and reset the last one (`1.1.2` → `1.2.0`); otherwise (`fix`…), bump only the last one (`1.2.0` → `1.2.1`).
 
    Installed copies find the new version through the GitHub API (latest published Release, drafts and pre-releases ignored), at most once a day, and announce it in the menu and in Settings › About.
 2. Run:

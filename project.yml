@@ -80,6 +80,11 @@ targets:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.mguyard.recto.debug
           RECTO_DISPLAY_NAME: Recto Dev
+          # Fichier « Recto Dev.app » : avec deux « Recto.app », Réglages Système confondait les
+          # deux apps (ajouter Recto Dev à Accessibilité retirait l'autorisation de Recto).
+          PRODUCT_NAME: Recto Dev
+          # Nom du module inchangé : `@testable import Recto`, identifiants des actions Raccourcis.
+          PRODUCT_MODULE_NAME: Recto
           # Le runtime renforcé n'accepte que des bibliothèques de la même équipe Apple :
           # avec un certificat auto-signé (sans équipe), la bibliothèque de débogage
           # Recto.debug.dylib était refusée au lancement. Il ne sert qu'à la diffusion.

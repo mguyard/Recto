@@ -77,9 +77,11 @@ Good to know:
   - a small hammer on its menu bar icon;
   - no registration as a login item.
 
-  The name comes from the `RECTO_DISPLAY_NAME` build setting (`project.yml`), used by `Info.plist`. Production builds (Release, `build-app.sh`) stay "Recto".
+  The name comes from the `RECTO_DISPLAY_NAME` build setting (`project.yml`), used by `Info.plist`. The file itself is `Recto Dev.app` (`PRODUCT_NAME`): with two `Recto.app`, System Settings mixed up the two apps, and adding Recto Dev to Accessibility removed Recto's permission. Production builds (Release, `build-app.sh`) stay "Recto" and `Recto.app`.
+
+  To grant a permission to Recto Dev, drag `Recto Dev.app` into the list in System Settings. Xcode builds it in a hidden folder: in Xcode, Product › Show Build Folder in Finder, then `Products/Debug`.
 - **No Dock icon.** It is a menu bar app: its icon is at the top of the screen. Xcode's Stop button quits it.
-- **Shortcuts actions.** The Shortcuts app only lists the actions of an app installed in `/Applications` or `~/Applications`. To test them, copy the build to `~/Applications/Recto Dev.app` (a different name, so it doesn't replace Recto), open it once, then search for "Recto" in the Shortcuts action library. Delete the copy afterwards: each copy adds its own entry to the Services menu.
+- **Shortcuts actions.** The Shortcuts app only lists the actions of an app installed in `/Applications` or `~/Applications`. To test them, copy `Recto Dev.app` to `~/Applications` (its name differs from Recto's, so it replaces nothing), open it once, then search for "Recto" in the Shortcuts action library. Delete the copy afterwards: each copy adds its own entry to the Services menu.
 - **Opening `Package.swift`** in Xcode allows a simple build check, but the resulting binary is not a real app (no Info.plist, no translations, no icon): Contacts and the Services menu do not work.
 
 From the command line:

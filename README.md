@@ -79,6 +79,7 @@ The interface is available in English and French.
 **With [Homebrew](https://brew.sh):**
 
 ```bash
+brew update                           # refreshes Homebrew's list of apps
 brew tap mguyard/tap
 brew trust --cask mguyard/tap/recto   # Homebrew asks you to trust casks from outside its official repository
 brew install --cask recto
@@ -263,7 +264,7 @@ Something else? [Open an issue](https://github.com/mguyard/Recto/issues/new/choo
 
 ## Updating or uninstalling
 
-**Updating:** with Homebrew, run `brew upgrade`. Otherwise, download the [latest version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quit Recto (menu › Quit Recto) and replace the app in Applications. When a new version is out, the Recto menu says so, and **Settings › About** offers the download (or the `brew upgrade recto` command if you installed with Homebrew). The installed version is shown at the bottom of the menu and in **Settings › About**.
+**Updating:** with Homebrew, run `brew update && brew upgrade` (without `brew update`, Homebrew may not see the new version yet). Otherwise, download the [latest version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quit Recto (menu › Quit Recto) and replace the app in Applications. When a new version is out, the Recto menu says so, and **Settings › About** offers the download (or the `brew update && brew upgrade recto` command, with a button to copy it, if you installed with Homebrew). The installed version is shown at the bottom of the menu and in **Settings › About**.
 
 **Uninstalling:** with Homebrew, `brew uninstall --zap --cask recto` removes the app and its settings; then do step 3 below. Otherwise:
 

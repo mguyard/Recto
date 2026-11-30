@@ -378,13 +378,14 @@
 "Project on GitHub" = "Project on GitHub";
 "Report a Problem" = "Report a Problem";
 "GPL-3.0 License" = "GPL-3.0 License";
+"Check Now" = "Check Now";
 "See What's New" = "See What's New";
 "Download" = "Download";
 "Couldn't check for updates" = "Couldn't check for updates";
 "Recto is up to date" = "Recto is up to date";
-"Check Now" = "Check Now";
 "Never checked" = "Never checked";
 "Last checked: %@" = "Last checked: %@";
+"Copy the command" = "Copy the command";
 "General" = "General";
 "Fields" = "Fields";
 "About" = "About";

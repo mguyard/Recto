@@ -1,6 +1,6 @@
 # Recto — instructions pour Claude Code
 
-App macOS de barre des menus : transforme un texte sélectionné (signature, carte de visite, liste de participants) en fiche Contacts. Analyse locale par règles, puis Apple Intelligence (FoundationModels) en flux. Swift 5, SwiftUI + AppKit, macOS 26 minimum, Mac avec puce Apple.
+App macOS de barre des menus : transforme un texte sélectionné (signature, carte de visite, liste de participants) en fiche Contacts. Analyse locale par règles, puis Apple Intelligence (FoundationModels) en flux. Swift 6, SwiftUI + AppKit, macOS 26 minimum, Mac avec puce Apple.
 
 ## Documents du dépôt
 
@@ -26,7 +26,7 @@ Une modification visible par l'utilisateur (fonction, réglage, raccourci, autor
 
 | Une règle ECC dit | Recto fait |
 |---|---|
-| Concurrence stricte Swift 6, `Sendable`, `throws` typés | Swift 5 (`swiftLanguageMode(.v5)`, `SWIFT_STRICT_CONCURRENCY: minimal`). Pas de migration sans demande explicite. |
+| Concurrence stricte Swift 6, `Sendable`, `throws` typés | Mode Swift 6 (`swiftLanguageMode(.v6)`, `SWIFT_VERSION: 6.0`) : la concurrence est vérifiée à la compilation. L'app vit sur le fil principal : classes d'interface et singletons en `@MainActor`, rappels système (Carbon, AppKit) relayés vers le fil principal. Pas d'acteurs ni de `throws` typés ajoutés sans besoin. PhoneNumberKit garde son propre mode. |
 | SwiftFormat / SwiftLint, hooks de formatage | Aucun outil configuré. Suivre le style du fichier modifié ; ne jamais reformater un fichier entier. |
 | TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `AIMerge`, `ContactCode`, `ContactsAppScript`, `AppVersion`, `PhoneNormalizer`, `CountryResolver`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
 | Signaler les `print()` | Les deux `print` d'`AIExtractor.swift` sont des mesures sous `#if DEBUG`. Rien n'est journalisé en Release. |

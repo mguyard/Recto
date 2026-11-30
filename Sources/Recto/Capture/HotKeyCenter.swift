@@ -3,6 +3,9 @@ import Carbon.HIToolbox
 
 /// Raccourcis clavier globaux, actifs quelle que soit l'app au premier plan.
 /// L'API Carbon reste la seule qui ne demande aucune autorisation particulière.
+/// Tout se passe sur le fil principal : enregistrement depuis l'interface, rappel Carbon
+/// reçu sur la boucle principale puis relayé par `DispatchQueue.main`.
+@MainActor
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
 

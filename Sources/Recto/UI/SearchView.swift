@@ -26,7 +26,8 @@ struct SearchView: View {
     private let history = SaveHistory.shared
     private let updates = UpdateChecker.shared
     /// Repère du panneau, pour placer le menu « … » sous son bouton.
-    static let panelSpace = "searchPanel"
+    /// Constante, lue aussi depuis la mesure de géométrie (hors du fil principal).
+    nonisolated static let panelSpace = "searchPanel"
 
     init(model: ContactSearchModel, actions: SearchActions) {
         self.model = model

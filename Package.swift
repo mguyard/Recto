@@ -19,7 +19,7 @@ let package = Package(
             ],
             path: "Sources/Recto",
             swiftSettings: [
-                .swiftLanguageMode(.v5)
+                .swiftLanguageMode(.v6)
             ]
         ),
         // Tests de l'analyse (Swift Testing) : `swift test`. Ils ne lancent pas l'app
@@ -31,7 +31,7 @@ let package = Package(
             // Signatures d'exemple (fictives) : une par fichier, résultat attendu dans SignatureCorpusTests.
             resources: [.copy("Signatures")],
             swiftSettings: [
-                .swiftLanguageMode(.v5)
+                .swiftLanguageMode(.v6)
             ]
         )
     ]

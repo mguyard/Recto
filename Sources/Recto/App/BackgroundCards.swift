@@ -43,7 +43,9 @@ final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     /// Demandée à la première mise en arrière-plan, pas au lancement.
     func requestAuthorization() {
-        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        // Réponse livrée sur une file système, hors du fil principal : la closure ne doit
+        // pas hériter de l'isolement de la classe (contrôle à l'exécution du mode Swift 6).
+        center.requestAuthorization(options: [.alert, .sound]) { @Sendable _, _ in }
     }
 
     func notifyFinished(_ session: CaptureSession) {

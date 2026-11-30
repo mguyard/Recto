@@ -408,9 +408,10 @@ final class AppController {
 
     /// Présentation de Recto (premier lancement, ou Réglages › Général). Le contrôleur est
     /// créé ici et libéré à la fermeture : en dehors de ces moments, rien n'en reste en mémoire.
-    func openOnboarding() {
+    /// `page` : page de départ, quand la présentation reprend après une relance.
+    func openOnboarding(at page: OnboardingModel.Page = .welcome) {
         if onboardingWindow == nil {
-            let controller = OnboardingWindowController()
+            let controller = OnboardingWindowController(startPage: page)
             controller.onClose = { [weak self] in
                 DispatchQueue.main.async {
                     self?.onboardingWindow = nil

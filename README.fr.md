@@ -89,7 +89,7 @@ L'étape 2 reste nécessaire au premier lancement.
 
 ## Premiers pas
 
-Au premier lancement, Recto affiche une courte présentation : ce qu'il sait faire, les autorisations à donner et les principaux réglages, chacun avec une démonstration. Les réglages modifiés s'appliquent aussitôt. Vous pouvez la passer, et la revoir depuis **Réglages › Général › Présentation**. Quatre accès sont utiles (détails dans [Autorisations](#autorisations)) :
+Au premier lancement, Recto affiche une courte présentation : ce qu'il sait faire, les autorisations à donner et les principaux réglages, chacun avec une démonstration. Les réglages modifiés s'appliquent aussitôt. Vous pouvez la passer, et la revoir depuis **Réglages › Général › Présentation**. Si Recto quitte pendant la présentation (par exemple quand macOS demande de le rouvrir après l'autorisation d'Enregistrement de l'écran), elle reprend à la même page au lancement suivant. Quatre accès sont utiles (détails dans [Autorisations](#autorisations)) :
 
 | Autorisation | À quoi elle sert | Quand |
 |---|---|---|

@@ -91,7 +91,7 @@ Step 2 still applies the first time you open it.
 
 ## Getting started
 
-When it first opens, Recto shows a short welcome tour: what it can do, the permissions to grant and the main settings, each with a live demo. Settings changed there apply right away. You can skip it, and show it again from **Settings › General › Welcome tour**. Four permissions are useful (details in [Permissions](#permissions)):
+When it first opens, Recto shows a short welcome tour: what it can do, the permissions to grant and the main settings, each with a live demo. Settings changed there apply right away. You can skip it, and show it again from **Settings › General › Welcome tour**. If Recto quits during the tour (for example when macOS asks to reopen it after you allow Screen Recording), the tour resumes at the same page next time. Four permissions are useful (details in [Permissions](#permissions)):
 
 | Permission | What it is for | When |
 |---|---|---|

@@ -77,6 +77,7 @@ L'analyse se fait **entièrement sur votre Mac**, avec Apple Intelligence et la 
 **Avec [Homebrew](https://brew.sh) :**
 
 ```bash
+brew update                           # met à jour la liste des apps de Homebrew
 brew tap mguyard/tap
 brew trust --cask mguyard/tap/recto   # Homebrew demande de faire confiance aux formules hors de son dépôt officiel
 brew install --cask recto
@@ -261,7 +262,7 @@ Un autre problème ? [Ouvrez un ticket](https://github.com/mguyard/Recto/issues/
 
 ## Mettre à jour ou désinstaller
 
-**Mettre à jour :** avec Homebrew, lancez `brew upgrade`. Sinon, téléchargez la [dernière version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quittez Recto (menu › Quitter Recto) et remplacez l'app dans Applications. Quand une nouvelle version sort, le menu de Recto l'annonce, et **Réglages › À propos** propose de la télécharger (ou la commande `brew upgrade recto` si vous avez installé avec Homebrew). La version installée est affichée en bas du menu et dans **Réglages › À propos**.
+**Mettre à jour :** avec Homebrew, lancez `brew update && brew upgrade` (sans `brew update`, Homebrew peut ne pas encore voir la nouvelle version). Sinon, téléchargez la [dernière version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg), quittez Recto (menu › Quitter Recto) et remplacez l'app dans Applications. Quand une nouvelle version sort, le menu de Recto l'annonce, et **Réglages › À propos** propose de la télécharger (ou la commande `brew update && brew upgrade recto`, avec un bouton pour la copier, si vous avez installé avec Homebrew). La version installée est affichée en bas du menu et dans **Réglages › À propos**.
 
 **Désinstaller :** avec Homebrew, `brew uninstall --zap --cask recto` retire l'app et ses réglages ; faites ensuite l'étape 3 ci-dessous. Sinon :
 

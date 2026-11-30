@@ -83,7 +83,12 @@ final class UpdateChecker {
         return latest
     }
 
-    /// Installée par Homebrew : la mise à jour passe par `brew upgrade`.
+    /// Commande de mise à jour pour une installation Homebrew. `brew upgrade` seul ne voit pas
+    /// la nouvelle version : Homebrew lit sa copie locale du dépôt de formules, rafraîchie par
+    /// `brew update` (de lui-même au plus une fois par jour).
+    static let homebrewUpgradeCommand = "brew update && brew upgrade recto"
+
+    /// Installée par Homebrew : la mise à jour passe par `homebrewUpgradeCommand`.
     static var installedWithHomebrew: Bool {
         ["/opt/homebrew/Caskroom/recto", "/usr/local/Caskroom/recto"].contains {
             FileManager.default.fileExists(atPath: $0)

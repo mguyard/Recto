@@ -62,7 +62,7 @@ cat > "$NOTES" <<EOF
 ## Installation
 
 1. Download \`Recto.dmg\` below, open it and drag **Recto** onto the **Applications** folder.
-   With [Homebrew](https://brew.sh): \`brew tap mguyard/tap && brew trust --cask mguyard/tap/recto && brew install --cask recto\`, or \`brew upgrade\` to update.
+   With [Homebrew](https://brew.sh): \`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto && brew install --cask recto\`, or \`brew update && brew upgrade\` to update.
 2. The first time you open it, macOS blocks the app, because it is not notarized by Apple. Open **System Settings › Privacy & Security**, then click **Open Anyway** at the bottom of the page. You only need to do this once.
 3. Allow **Accessibility** and **Contacts** when Recto asks.
 
@@ -72,7 +72,7 @@ cat > "$NOTES" <<EOF
 <summary>🇫🇷 Installation en français</summary>
 
 1. Téléchargez \`Recto.dmg\` ci-dessous, ouvrez-le et glissez **Recto** sur le dossier **Applications**.
-   Avec [Homebrew](https://brew.sh) : \`brew tap mguyard/tap && brew trust --cask mguyard/tap/recto && brew install --cask recto\`, ou \`brew upgrade\` pour mettre à jour.
+   Avec [Homebrew](https://brew.sh) : \`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto && brew install --cask recto\`, ou \`brew update && brew upgrade\` pour mettre à jour.
 2. Au premier lancement, macOS bloque l'app, car elle n'est pas notarisée par Apple. Ouvrez **Réglages Système › Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même** en bas de la page. C'est à faire une seule fois.
 3. Autorisez l'accès **Accessibilité** et **Contacts** quand Recto le demande.
 
@@ -104,4 +104,4 @@ sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" \
           -e "s/^  sha256 \".*\"/  sha256 \"$SHA256\"/" "$TAP/Casks/recto.rb"
 git -C "$TAP" commit --quiet --all --message "recto $VERSION"
 git -C "$TAP" push --quiet
-printf "\033[1;32m✓ brew upgrade proposera Recto %s\033[0m\n" "$VERSION"
+printf "\033[1;32m✓ brew update && brew upgrade proposera Recto %s\033[0m\n" "$VERSION"

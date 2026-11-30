@@ -406,40 +406,11 @@ struct AboutPane: View {
 
     @ViewBuilder
     private var updateCard: some View {
-        HStack(spacing: 14) {
-            if let release = updates.available {
-                AppTile(symbol: "arrow.down", colors: TilePalette.indigo, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.f("Recto %@ is available", release.version)).font(.headline)
-                    Button(L10n.t("See What's New")) { NSWorkspace.shared.open(release.url) }
-                        .buttonStyle(.link).font(.callout)
-                }
-                Spacer()
-                if UpdateChecker.installedWithHomebrew {
-                    Text(verbatim: "brew upgrade recto")
-                        .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(.quaternary, in: .rect(cornerRadius: 6))
-                } else {
-                    Button(L10n.t("Download")) { updates.openDownload() }.buttonStyle(.glassProminent)
-                }
-            } else {
-                Image(systemName: updates.failed ? "wifi.exclamationmark" : "checkmark.circle.fill")
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(.white, updates.failed ? AnyShapeStyle(Color.orange)
-                                     : AnyShapeStyle(LinearGradient(colors: [Color(rgb: 0x4CD97B), Color(rgb: 0x0E9F9A)],
-                                                                    startPoint: .topLeading, endPoint: .bottomTrailing)))
-                    .frame(width: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(updates.failed ? L10n.t("Couldn't check for updates") : L10n.t("Recto is up to date")).font(.headline)
-                    Text(lastCheckText).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if updates.isChecking {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button(L10n.t("Check Now")) { Task { await updates.check() } }.buttonStyle(.glass)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) { updateSummary }
+            // Installation Homebrew : la commande à lancer, sur toute la largeur, à copier.
+            if updates.available != nil && UpdateChecker.installedWithHomebrew {
+                HomebrewCommand(command: UpdateChecker.homebrewUpgradeCommand)
             }
         }
         .padding(16)
@@ -463,8 +434,80 @@ struct AboutPane: View {
         }
     }
 
+    /// Ligne principale de la carte : version disponible, ou état de la dernière recherche.
+    @ViewBuilder
+    private var updateSummary: some View {
+        if let release = updates.available {
+            AppTile(symbol: "arrow.down", colors: TilePalette.indigo, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.f("Recto %@ is available", release.version)).font(.headline)
+                Button(L10n.t("See What's New")) { NSWorkspace.shared.open(release.url) }
+                    .buttonStyle(.link).font(.callout)
+            }
+            Spacer()
+            if !UpdateChecker.installedWithHomebrew {
+                Button(L10n.t("Download")) { updates.openDownload() }.buttonStyle(.glassProminent)
+            }
+        } else {
+            Image(systemName: updates.failed ? "wifi.exclamationmark" : "checkmark.circle.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white, updates.failed ? AnyShapeStyle(Color.orange)
+                                 : AnyShapeStyle(LinearGradient(colors: [Color(rgb: 0x4CD97B), Color(rgb: 0x0E9F9A)],
+                                                                startPoint: .topLeading, endPoint: .bottomTrailing)))
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(updates.failed ? L10n.t("Couldn't check for updates") : L10n.t("Recto is up to date")).font(.headline)
+                Text(lastCheckText).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if updates.isChecking {
+                ProgressView().controlSize(.small)
+            } else {
+                Button(L10n.t("Check Now")) { Task { await updates.check() } }.buttonStyle(.glass)
+            }
+        }
+    }
+
     private var lastCheckText: String {
         guard let date = updates.lastCheck else { return L10n.t("Never checked") }
         return L10n.f("Last checked: %@", date.formatted(date: .abbreviated, time: .shortened))
+    }
+}
+
+/// Commande Homebrew de mise à jour, sélectionnable, avec un bouton qui la copie.
+/// L'icône devient une coche pendant 1,5 s pour confirmer la copie.
+private struct HomebrewCommand: View {
+    let command: String
+    @State private var copied = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: command)
+                .font(.system(.callout, design: .monospaced))
+                .textSelection(.enabled)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Button(action: copy) {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.borderless)
+            .help(copied ? L10n.t("Copied") : L10n.t("Copy the command"))
+            .accessibilityLabel(copied ? L10n.t("Copied") : L10n.t("Copy the command"))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary, in: .rect(cornerRadius: 8))
+    }
+
+    private func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command, forType: .string)
+        withAnimation { copied = true }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            withAnimation { copied = false }
+        }
     }
 }

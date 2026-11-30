@@ -21,6 +21,7 @@ APP_NAME="Recto"
 BUNDLE_ID="${BUNDLE_ID:-com.mguyard.recto}"
 DIST="$ROOT/dist"
 APP="$DIST/$APP_NAME.app"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 INSTALL=0
 MAKE_DMG=0
 for arg in "$@"; do
@@ -61,8 +62,8 @@ sed -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/" \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$BUILD_NUMBER/" \
     -e "s/\$(MARKETING_VERSION)/$VERSION/" \
     -e "s/\$(RECTO_DISPLAY_NAME)/$APP_NAME/g" \
-    Packaging/Info.plist > "$APP/Contents/Info.plist"
     -e "s/\$(EXECUTABLE_NAME)/$APP_NAME/" \
+    Packaging/Info.plist > "$APP/Contents/Info.plist"
 if grep -q '\$(' "$APP/Contents/Info.plist"; then
     fail "Variable non remplacée dans Info.plist : $(grep -o '\$([A-Z_]*)' "$APP/Contents/Info.plist" | head -1)"
 fi
@@ -140,16 +141,68 @@ printf "\n\033[1;32m✓ %s\033[0m\n" "$APP"
 if (( MAKE_DMG )); then
     DMG="$DIST/$APP_NAME-$VERSION.dmg"
     step "Création de $(basename "$DMG")"
-    STAGING="$(mktemp -d)"
+    VOLUME="/Volumes/$APP_NAME"
+    # Le Finder désigne le volume par son nom : un autre « Recto » monté (un ancien .dmg
+    # ouvert) recevrait la mise en page à sa place.
+    [[ ! -e "$VOLUME" ]] || fail "Un volume « $APP_NAME » est déjà monté : éjectez-le, puis relancez."
+    WORK="$(mktemp -d)"
+    STAGING="$WORK/$APP_NAME"
+    mkdir -p "$STAGING/.background"
     cp -R "$APP" "$STAGING/"
     # Raccourci vers Applications : on installe en glissant l'app dessus.
     ln -s /Applications "$STAGING/Applications"
-    rm -f "$DMG"
-    hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
-    rm -rf "$STAGING"
+    # Fond de la fenêtre : Scripts/make_dmg_background.swift (positions ci-dessous identiques).
+    cp Packaging/dmg-background.tiff "$STAGING/.background/background.tiff"
 
-    if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-        codesign --force --sign "$SIGN_IDENTITY" "$DMG"
+    # diskutil affiche sa progression : sa sortie n'est montrée qu'en cas d'échec.
+    disk_image() {
+        diskutil image "$@" >"$WORK/diskutil.log" 2>&1 || { cat "$WORK/diskutil.log"; fail "diskutil image $1 a échoué."; }
+    }
+    # Image modifiable (RAW), le temps que le Finder y enregistre la mise en page (.DS_Store).
+    disk_image create from --format RAW --volumeName "$APP_NAME" "$STAGING" "$WORK/rw.dmg"
+    disk_image attach "$WORK/rw.dmg"
+    [[ -d "$VOLUME" ]] || fail "Le volume $VOLUME n'a pas été monté."
+    # Pilote le Finder : macOS demande une fois l'autorisation (Automatisation › Finder).
+    osascript <<EOF >/dev/null
+tell application "Finder"
+    tell disk "$APP_NAME"
+        open
+        set current view of container window to icon view
+        set toolbar visible of container window to false
+        set statusbar visible of container window to false
+        -- 660 × 420 de contenu, plus la barre de titre.
+        set the bounds of container window to {200, 120, 860, 572}
+        set opts to the icon view options of container window
+        set arrangement of opts to not arranged
+        set icon size of opts to 128
+        set text size of opts to 12
+        set background picture of opts to (POSIX file "$VOLUME/.background/background.tiff" as alias)
+        set position of item "$APP_NAME.app" of container window to {180, 190}
+        set position of item "Applications" of container window to {480, 190}
+        close
+        open
+        update without registering applications
+        delay 2
+        close
+    end tell
+end tell
+EOF
+    # Copie de l'app sur le volume : pas d'entrée en double dans le menu Services.
+    "$LSREGISTER" -u "$VOLUME/$APP_NAME.app" 2>/dev/null || true
+    sync
+    diskutil eject "$VOLUME" >/dev/null
+
+    # Image finale compressée (LZFSE), en lecture seule.
+    rm -f "$DMG"
+    disk_image create from --format ULFO "$WORK/rw.dmg" "$DMG"
+    "$LSREGISTER" -u "$STAGING/$APP_NAME.app" 2>/dev/null || true
+    rm -rf "$WORK"
+
+    # Signé seulement avec un certificat Developer ID, avant la notarisation. Signé avec
+    # « Recto Code Signing », le .dmg téléchargé était refusé dès l'ouverture (« Apple n'a pas
+    # pu confirmer… ») ; non signé, il s'ouvre, et seule l'app demande « Ouvrir quand même ».
+    if [[ "${SIGN_IDENTITY:-}" == Developer\ ID* ]]; then
+        codesign --force --sign "$SIGN_IDENTITY" --timestamp "$DMG"
     fi
     if [[ -n "${NOTARY_PROFILE:-}" ]]; then
         [[ "${SIGN_IDENTITY:-}" == Developer\ ID* ]] || fail "La notarisation exige un certificat « Developer ID Application »."
@@ -163,7 +216,6 @@ fi
 # --- Une seule copie de l'app -----------------------------------------------------
 # macOS construit le menu Services à partir de toutes les copies qu'il a repérées : une
 # copie oubliée dans dist/ ferait apparaître « Créer un contact avec Recto » en double.
-LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 if (( MAKE_DMG && ! INSTALL )); then
     # Le .dmg est le livrable : l'app assemblée ne sert plus.
     "$LSREGISTER" -u "$APP" 2>/dev/null || true

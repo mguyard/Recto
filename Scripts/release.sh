@@ -5,9 +5,10 @@
 #   ./Scripts/release.sh --draft    → la prépare en brouillon, à relire sur GitHub avant publication
 #
 # La version vient de MARKETING_VERSION dans project.yml : l'augmenter avant chaque Release.
-# Le .dmg est construit par build-app.sh --dmg et signé avec le certificat disponible
-# (« Recto Code Signing » sur ce Mac). Sans Developer ID, il n'est pas notarisé : les notes
-# expliquent comment l'ouvrir sur un autre Mac.
+# Le .dmg est construit par build-app.sh --dmg : l'app y est signée avec le certificat
+# disponible (« Recto Code Signing » sur ce Mac), le .dmg lui-même ne l'est qu'avec un
+# Developer ID. Sans Developer ID, rien n'est notarisé : les notes expliquent comment
+# ouvrir l'app sur un autre Mac.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

@@ -97,6 +97,7 @@ python3 Scripts/check-l10n.py --fix-en                      # 0 problème attend
 ./Scripts/build-app.sh [--install] [--dmg]                  # app complète (Release)
 ./Scripts/release.sh [--draft]                              # publication : voir docs/RELEASING.md
 python3 Scripts/make_icon_layers.py                         # calques de l'icône
+swift Scripts/make_dmg_background.swift                     # fond du .dmg (Packaging/dmg-background.tiff)
 ./Scripts/create-signing-cert.sh                            # certificat « Recto Code Signing »
 ```
 

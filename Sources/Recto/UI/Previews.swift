@@ -21,7 +21,7 @@ enum PreviewSamples {
     """
 
     static let actions = CardActions(
-        save: { _ in }, cancel: {}, sendToBackground: {}, retryAI: {}, searchLinkedIn: { _ in },
+        save: { _ in }, cancel: {}, retryAI: {}, searchLinkedIn: { _ in },
         acceptLinkedIn: {}, dismissLinkedIn: {}, recheckDuplicate: { _ in }
     )
 

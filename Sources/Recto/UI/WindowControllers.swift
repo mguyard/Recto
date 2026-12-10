@@ -6,6 +6,17 @@ import SwiftUI
 final class CardPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    /// Réduire (bouton jaune, ⌘M) : remplacé par cette action quand elle est fournie.
+    var onMiniaturize: (() -> Void)?
+
+    override func miniaturize(_ sender: Any?) {
+        if let onMiniaturize {
+            onMiniaturize()
+        } else {
+            super.miniaturize(sender)
+        }
+    }
 }
 
 // MARK: - Fenêtre d'une capture
@@ -26,7 +37,7 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
         self.onClose = onClose
         panel = CardPanel(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 700),
-            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false
         )
         super.init()
@@ -38,8 +49,13 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
         panel.hidesOnDeactivate = false
         panel.level = .floating
         panel.minSize = NSSize(width: 420, height: 520)
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
+        // Bouton jaune et ⌘M : la fiche passe en arrière-plan (l'app n'a pas de Dock où réduire).
+        panel.onMiniaturize = { [weak self] in
+            guard let self, !self.session.didSave else { return }
+            AppController.shared.sendToBackground(self.session)
+        }
+        panel.standardWindowButton(.miniaturizeButton)?.toolTip = L10n.t("Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready.")
         panel.delegate = self
         panel.title = L10n.t("New Contact")
 
@@ -49,10 +65,6 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
                 AppController.shared.save(self.session, openAfter: openAfter)
             },
             cancel: { [weak self] in self?.close() },
-            sendToBackground: { [weak self] in
-                guard let self else { return }
-                AppController.shared.sendToBackground(self.session)
-            },
             retryAI: { [weak self] in self?.engine.retryAI() },
             searchLinkedIn: { [weak self] card in self?.searchLinkedIn(for: card) },
             acceptLinkedIn: { [weak self] in self?.acceptLinkedInSuggestion() },

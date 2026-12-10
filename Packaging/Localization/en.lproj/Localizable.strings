@@ -43,6 +43,7 @@
 "Paste" = "Paste";
 "Select All" = "Select All";
 "Window" = "Window";
+"Minimize" = "Minimize";
 "Close" = "Close";
 "Analyze selection" = "Analyze selection";
 "Capture screen area" = "Capture screen area";
@@ -145,8 +146,6 @@
 "Replace" = "Replace";
 "Kept on the card: %@" = "Kept on the card: %@";
 "Choose the value to replace" = "Choose the value to replace";
-"Background" = "Background";
-"Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready." = "Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready.";
 "%lld people found" = "%lld people found";
 "Include this contact when saving" = "Include this contact when saving";
 "Search on LinkedIn" = "Search on LinkedIn";
@@ -409,5 +408,6 @@
 "Scan with iPhone…" = "Scan with iPhone…";
 "Analyze clipboard" = "Analyze clipboard";
 "New empty card" = "New empty card";
+"Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready." = "Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready.";
 "Recto Settings" = "Recto Settings";
 "Scan with iPhone" = "Scan with iPhone";

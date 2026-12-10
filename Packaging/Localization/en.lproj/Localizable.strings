@@ -17,6 +17,7 @@
 "Reading text…" = "Reading text…";
 "Drag and drop" = "Drag and drop";
 "This vCard could not be read" = "This vCard could not be read";
+"This card is already open" = "This card is already open";
 "Analysis continues in the background" = "Analysis continues in the background";
 "Card kept in the menu bar" = "Card kept in the menu bar";
 "Recto needs access to your contacts. Allow it in System Settings › Privacy & Security › Contacts." = "Recto needs access to your contacts. Allow it in System Settings › Privacy & Security › Contacts.";

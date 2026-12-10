@@ -32,6 +32,7 @@
 "Select All" = "Tout sélectionner";
 "Window" = "Fenêtre";
 "Close" = "Fermer";
+"This card is already open" = "Cette fiche est déjà ouverte";
 "Analyze selection" = "Analyser la sélection";
 "Capture screen area" = "Capturer une zone de l'écran";
 "Search contacts" = "Rechercher dans les contacts";

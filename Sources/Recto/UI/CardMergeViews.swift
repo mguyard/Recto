@@ -98,12 +98,9 @@ struct ChangesSection: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             if let old = change.oldValue {
-                                HStack(spacing: 6) {
-                                    Text(old).strikethrough().foregroundStyle(.secondary)
-                                    Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.tertiary).accessibilityHidden(true)
-                                    Text(change.newValue)
+                                ReplacementRows(newValue: change.newValue) {
+                                    RemovedText(text: old)
                                 }
-                                .lineLimit(2)
                             } else if let entryID = change.entryID, !change.existing.isEmpty {
                                 EntryMergeChoice(card: card, change: change, entryID: entryID)
                                     .disabled(!included.wrappedValue)
@@ -152,6 +149,42 @@ private struct AddedValue: View {
     }
 }
 
+/// Valeur remplacée au-dessus, nouvelle valeur en dessous : chacune sur toute la largeur
+/// et renvoyée à la ligne si besoin (une adresse tient rarement sur une demi-ligne).
+private struct ReplacementRows<Old: View>: View {
+    let newValue: String
+    @ViewBuilder var old: Old
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                    .accessibilityLabel(L10n.t("Replaced value"))
+                old
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "plus.circle.fill").foregroundStyle(.green)
+                    .accessibilityLabel(L10n.t("New value"))
+                Text(newValue)
+                    .fontWeight(.medium)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// Valeur supprimée, barrée en rouge, renvoyée à la ligne si elle dépasse.
+private struct RemovedText: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .strikethrough()
+            .foregroundStyle(.red)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// La fiche a déjà des valeurs de ce type : la nouvelle s'ajoute ou en remplace une.
 /// Le résultat est toujours écrit en clair pour qu'il n'y ait pas d'ambiguïté.
 private struct EntryMergeChoice: View {
@@ -171,21 +204,8 @@ private struct EntryMergeChoice: View {
             .fixedSize()
 
             if case .replace(let targetID) = choice, let target = change.existing.first(where: { $0.id == targetID }) {
-                // Ancienne valeur au-dessus, nouvelle en dessous : chacune sur toute la largeur,
-                // sans être coupée (une adresse tient rarement sur une demi-ligne).
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "minus.circle.fill").foregroundStyle(.red)
-                            .accessibilityLabel(L10n.t("Replaced value"))
-                        replacedValue(target)
-                    }
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "plus.circle.fill").foregroundStyle(.green)
-                            .accessibilityLabel(L10n.t("New value"))
-                        Text(change.newValue)
-                            .fontWeight(.medium)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                ReplacementRows(newValue: change.newValue) {
+                    replacedValue(target)
                 }
             } else {
                 AddedValue(text: change.newValue)
@@ -197,28 +217,28 @@ private struct EntryMergeChoice: View {
         }
     }
 
-    /// Valeur supprimée, barrée en rouge ; un menu permet d'en choisir une autre s'il y en a plusieurs.
-    @ViewBuilder
+    /// Valeur supprimée ; s'il y en a plusieurs, un petit menu à côté permet d'en choisir une autre.
+    /// Le texte reste hors du menu : un libellé de menu ne passe jamais à la ligne, et
+    /// une adresse longue élargissait alors toute la fiche au-delà de la fenêtre.
     private func replacedValue(_ target: ExistingValue) -> some View {
-        let label = Text(target.text)
-            .strikethrough()
-            .foregroundStyle(.red)
-            .fixedSize(horizontal: false, vertical: true)
-        if change.existing.count > 1 {
-            Menu {
-                ForEach(change.existing) { value in
-                    Button("\(value.title) · \(value.text)") {
-                        card.mergeChoices[entryID] = .replace(value.id)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            RemovedText(text: target.text)
+            if change.existing.count > 1 {
+                Menu {
+                    ForEach(change.existing) { value in
+                        Button("\(value.title) · \(value.text)") {
+                            card.mergeChoices[entryID] = .replace(value.id)
+                        }
                     }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .accessibilityLabel(L10n.t("Choose the value to replace"))
                 }
-            } label: {
-                label
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(L10n.t("Choose the value to replace"))
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help(L10n.t("Choose the value to replace"))
-        } else {
-            label
         }
     }
 

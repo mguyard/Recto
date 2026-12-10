@@ -91,7 +91,28 @@ final class CardModel: Identifiable {
 
     var logoData: Data? = nil
     var logoState: LogoState = .idle
+    /// Domaine sur lequel le logo a été cherché (affiché sous le logo).
+    var logoDomain: String? = nil
+    /// Logo comme photo d'une nouvelle fiche, ou d'une fiche existante sans photo.
     var useLogo = true
+    /// Remplacer la photo d'une fiche existante par le logo : jamais par défaut.
+    var replacePhoto = false
+
+    /// Photo de la fiche existante, quand c'est elle que Recto met à jour.
+    var existingPhoto: Data? {
+        saveMode == .update ? duplicate?.photo : nil
+    }
+
+    /// Le logo sera-t-il enregistré comme photo ?
+    var appliesLogo: Bool {
+        guard logoData != nil else { return false }
+        return existingPhoto == nil ? useLogo : replacePhoto
+    }
+
+    /// Image de l'en-tête : celle que la fiche aura une fois enregistrée.
+    var headerPhoto: Data? {
+        appliesLogo ? logoData : existingPhoto
+    }
 
     var savedIdentifier: String? = nil
 

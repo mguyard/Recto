@@ -75,6 +75,8 @@
 "Search on LinkedIn" = "Chercher sur LinkedIn";
 "Opens a LinkedIn search. Copy the profile address (⌘L then ⌘C) and Recto will offer to add it." = "Ouvre une recherche LinkedIn. Copiez l'adresse du profil (⌘L puis ⌘C) et Recto proposera de l'ajouter.";
 "Company logo as photo" = "Logo comme photo";
+"Replace photo with logo" = "Remplacer la photo par le logo";
+"Restore original photo" = "Rétablir la photo d'origine";
 "Analyzing with Apple Intelligence…" = "Analyse avec Apple Intelligence…";
 "Analyzed in %.1f s" = "Analysé en %.1f s";
 "Local analysis" = "Analyse locale";
@@ -222,6 +224,10 @@
 /* Accessibilité (VoiceOver) */
 "New value" = "Nouvelle valeur";
 "Replaced value" = "Valeur remplacée";
+"Photo" = "Photo";
+"Current photo" = "Photo actuelle";
+"Company logo" = "Logo de l'entreprise";
+"Found on %@" = "Trouvé sur %@";
 "Save and open in Contacts" = "Enregistrer et ouvrir dans Contacts";
 
 /* Enregistrement pendant l'analyse */

@@ -118,6 +118,11 @@ struct DuplicateMatch {
 
     var identifier: String { contact.identifier }
 
+    /// Photo de la fiche existante (vignette de préférence), s'il y en a une.
+    var photo: Data? {
+        contact.thumbnailImageData ?? ContactsService.photoData(of: contact)
+    }
+
     /// Mettre à jour la fiche existante est-il le bon choix par défaut ? Un numéro commun ne
     /// suffit pas (ligne partagée, collègue) : il faut aussi le même nom. Sinon la fiche
     /// existante est seulement signalée, et l'utilisateur choisit.
@@ -293,6 +298,8 @@ final class ContactsService: ObservableObject {
         var replacements: [UUID: String] = [:]
         var originLabel: String? = nil
         var imageData: Data? = nil
+        /// Mise à jour : `imageData` remplace la photo existante (sinon, elle ne remplit qu'une fiche sans photo).
+        var replacesImage = false
     }
 
     struct SaveResult {
@@ -323,7 +330,9 @@ final class ContactsService: ObservableObject {
             contact = mutable
             draft.filtered(excludingFields: options.excludedFields, entries: options.excludedEntries)
                 .write(to: contact, merge: true, replacing: options.replacements)
-            if let imageData = options.imageData, !existing.imageDataAvailable { contact.imageData = imageData }
+            if let imageData = options.imageData, options.replacesImage || Self.photoData(of: existing) == nil {
+                contact.imageData = imageData
+            }
             request.update(contact)
         }
         do {
@@ -401,7 +410,16 @@ final class ContactsService: ObservableObject {
         contact.instantMessageAddresses = before.instantMessageAddresses
         contact.dates = before.dates
         contact.contactRelations = before.contactRelations
-        contact.imageData = before.imageDataAvailable ? before.imageData : nil
+        // Photo : seulement si l'enregistrement l'a changée. Une fiche qui n'exposait que sa
+        // vignette la retrouve en vignette, faute de mieux.
+        let photo = photoData(of: before)
+        if photoData(of: contact) != photo { contact.imageData = photo }
+    }
+
+    /// Photo d'une fiche. Certaines fiches n'exposent que la vignette : `imageDataAvailable`
+    /// est alors faux et `imageData` vide, alors que la fiche a bien une photo.
+    nonisolated static func photoData(of contact: CNContact) -> Data? {
+        (contact.imageDataAvailable ? contact.imageData : nil) ?? contact.thumbnailImageData
     }
 
     /// Empreinte des champs lus par Recto : montre si la fiche a changé depuis. Seules les

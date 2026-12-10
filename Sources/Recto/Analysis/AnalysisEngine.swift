@@ -328,6 +328,7 @@ final class AnalysisEngine {
               let domain = LogoFetcher.domain(emails: card.draft.emails.map(\.value))
         else { return }
         card.logoState = .loading
+        card.logoDomain = LogoFetcher.rootDomain(of: domain)
         Task { [weak card] in
             let data = await LogoFetcher.shared.logo(for: domain)
             await MainActor.run {

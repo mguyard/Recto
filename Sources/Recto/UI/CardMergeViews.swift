@@ -79,8 +79,10 @@ struct ChangesSection: View {
 
     var body: some View {
         let changes = MergePlanner.changes(from: card.draft, to: existing)
+        // Le logo remplit une fiche sans photo ; une photo existante n'est remplacée que sur demande.
+        let photoLogo = card.existingPhoto == nil || card.replacePhoto ? card.logoData : nil
         FormSection(title: L10n.t("Changes to apply")) {
-            if changes.isEmpty {
+            if changes.isEmpty && photoLogo == nil {
                 Text(L10n.t("Nothing new compared to the existing card."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -112,6 +114,9 @@ struct ChangesSection: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if let photoLogo {
+                    PhotoChangeRow(card: card, logo: photoLogo)
+                }
             }
         }
     }
@@ -133,6 +138,72 @@ struct ChangesSection: View {
                 }
             }
         )
+    }
+}
+
+/// Logo de l'entreprise comme photo de la fiche existante : ajouté si elle n'en a pas,
+/// sinon à la place de sa photo (décocher la case rétablit la photo d'origine).
+private struct PhotoChangeRow: View {
+    @Bindable var card: CardModel
+    let logo: Data
+
+    var body: some View {
+        let existing = card.existingPhoto
+        let included = existing == nil ? $card.useLogo : $card.replacePhoto
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Toggle("", isOn: included)
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L10n.t("Photo"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    if let existing {
+                        Image(systemName: "minus.circle.fill").foregroundStyle(.red)
+                            .accessibilityLabel(L10n.t("Replaced value"))
+                        PhotoThumbnail(data: existing)
+                            .opacity(0.75)
+                            .accessibilityLabel(L10n.t("Current photo"))
+                        Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    Image(systemName: "plus.circle.fill").foregroundStyle(.green)
+                        .accessibilityLabel(L10n.t("New value"))
+                    PhotoThumbnail(data: logo)
+                        .accessibilityLabel(L10n.t("Company logo"))
+                    VStack(alignment: .leading, spacing: 1) {
+                        if existing == nil {
+                            Text(L10n.t("Company logo")).fontWeight(.medium)
+                        }
+                        if let domain = card.logoDomain {
+                            Text(L10n.f("Found on %@", domain))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .opacity(included.wrappedValue ? 1 : 0.5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Vignette ronde d'une photo de contact.
+private struct PhotoThumbnail: View {
+    let data: Data
+
+    var body: some View {
+        Group {
+            if let image = NSImage(data: data) {
+                Image(nsImage: image).resizable().scaledToFill()
+            } else {
+                Color.secondary.opacity(0.2)
+            }
+        }
+        .frame(width: 36, height: 36)
+        .clipShape(Circle())
     }
 }
 

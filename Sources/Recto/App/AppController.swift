@@ -208,6 +208,7 @@ final class AppController {
 
     /// Fiches toutes faites (fichier vCard, code QR de contact) : mise en forme, sans analyse.
     private func presentImport(_ imported: [CNContact], sourceText: String, origin: CaptureOrigin) {
+        if reopenIfAlreadyOpen(sourceText: sourceText) { return }
         let session = CaptureSession(sourceText: sourceText, origin: origin)
         let engine = AnalysisEngine(session: session)
         engine.startImport(imported)
@@ -217,6 +218,7 @@ final class AppController {
     // MARK: Fiches
 
     func openSession(text: String, origin: CaptureOrigin) {
+        if reopenIfAlreadyOpen(sourceText: text) { return }
         let session = CaptureSession(sourceText: text, origin: origin)
         let engine = AnalysisEngine(session: session)
         if text.isEmpty {
@@ -229,6 +231,18 @@ final class AppController {
             engine.start()
         }
         present(session, engine: engine)
+    }
+
+    /// Le même texte est déjà ouvert (à l'écran ou en arrière-plan) et pas encore enregistré :
+    /// on ramène cette fiche plutôt que d'en ouvrir une seconde.
+    private func reopenIfAlreadyOpen(sourceText: String) -> Bool {
+        let text = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let open = sessionWindows.values.first(where: {
+            !$0.session.didSave && $0.session.sourceText.trimmingCharacters(in: .whitespacesAndNewlines) == text
+        }) else { return false }
+        reopen(open.session.id)
+        HUD.show(L10n.t("This card is already open"), symbol: "rectangle.on.rectangle")
+        return true
     }
 
     private func present(_ session: CaptureSession, engine: AnalysisEngine) {

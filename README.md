@@ -131,7 +131,7 @@ From then on, Recto opens automatically when your Mac starts. To prevent this, u
 - **Phone numbers** recognized (mobile or landline), with the country deduced from the calling code, the address, the domain (.fr, .de…) or your default country. International format (+33 6 12 34 56 78) as an option.
 - **Fields** shown according to a template you choose; "Add Field" adds any other Contacts field.
 - **Default account and group**, which you can change on each card. Only accounts already set up in Contacts are offered.
-- **Duplicates** found by email, phone or name. The merge view shows every change (old → new), to approve one by one. Main lines and fax numbers, shared by a whole company, are ignored; when only a phone number matches and the name differs, Recto suggests a new card rather than updating the existing one.
+- **Duplicates** found by email, phone or name. The merge view shows every change (old → new), to approve one by one. Main lines and fax numbers, shared by a whole company, are ignored; when only a phone number matches and the name differs, Recto suggests a new card rather than updating the existing one. The company logo fills in a missing photo; an existing photo is replaced only if you click **Replace photo with logo**, and **Restore original photo** brings it back until you save.
 - **Undo:** after saving, the confirmation offers **Undo** for a few seconds, and the Recto menu keeps the last save until the next one. Created contacts are deleted, updated cards get their previous values back; a card changed in Contacts in the meantime is left as is.
 - **Extras:** cleanup of names in capitals and of honorifics, an "Added from…" date with the source app, the company logo as contact photo (off by default), a "Search on LinkedIn" button.
 

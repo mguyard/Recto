@@ -324,7 +324,8 @@ final class AppController {
                 options.replacements = MergePlanner.replacements(for: changes, choices: card.mergeChoices)
             }
             options.originLabel = card.saveMode == .create ? originLabel : nil
-            options.imageData = card.useLogo ? card.logoData : nil
+            options.imageData = card.appliesLogo ? card.logoData : nil
+            options.replacesImage = card.replacePhoto && card.existingPhoto != nil
             // Fiche existante telle qu'elle est avant l'enregistrement, pour pouvoir l'annuler.
             let updatedID: String? = if case .update(let identifier) = target { identifier } else { nil }
             let before = updatedID.flatMap(contacts.snapshot)

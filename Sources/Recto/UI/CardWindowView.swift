@@ -214,7 +214,7 @@ private struct CardHeader: View {
             AvatarView(
                 initials: card.draft.initials,
                 seed: card.draft.fullName,
-                logo: card.useLogo ? card.logoData : nil,
+                logo: card.headerPhoto,
                 analyzing: session.isAnalyzing
             )
 
@@ -256,8 +256,7 @@ private struct CardHeader: View {
                 if card.logoState == .loading {
                     ProgressView().controlSize(.small)
                 } else if card.logoState == .found {
-                    Toggle(L10n.t("Company logo as photo"), isOn: $card.useLogo)
-                        .toggleStyle(.button)
+                    LogoPhotoButton(card: card)
                 }
             }
             .buttonStyle(.glass)
@@ -265,6 +264,31 @@ private struct CardHeader: View {
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Logo comme photo. Une fiche existante qui a déjà une photo ne la perd que sur demande,
+/// et le bouton permet d'y revenir tant que rien n'est enregistré.
+private struct LogoPhotoButton: View {
+    @Bindable var card: CardModel
+
+    var body: some View {
+        if card.existingPhoto == nil {
+            Toggle(L10n.t("Company logo as photo"), isOn: $card.useLogo)
+                .toggleStyle(.button)
+        } else if card.replacePhoto {
+            Button {
+                card.replacePhoto = false
+            } label: {
+                Label(L10n.t("Restore original photo"), systemImage: "arrow.uturn.backward")
+            }
+        } else {
+            Button {
+                card.replacePhoto = true
+            } label: {
+                Label(L10n.t("Replace photo with logo"), systemImage: "photo")
+            }
+        }
     }
 }
 

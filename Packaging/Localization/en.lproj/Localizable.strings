@@ -136,9 +136,13 @@
 "Create a new card" = "Create a new card";
 "Changes to apply" = "Changes to apply";
 "Nothing new compared to the existing card." = "Nothing new compared to the existing card.";
-"New value" = "New value";
-"Replace" = "Replace";
+"Photo" = "Photo";
 "Replaced value" = "Replaced value";
+"Current photo" = "Current photo";
+"New value" = "New value";
+"Company logo" = "Company logo";
+"Found on %@" = "Found on %@";
+"Replace" = "Replace";
 "Kept on the card: %@" = "Kept on the card: %@";
 "Choose the value to replace" = "Choose the value to replace";
 "Background" = "Background";
@@ -148,6 +152,8 @@
 "Search on LinkedIn" = "Search on LinkedIn";
 "Opens a LinkedIn search. Copy the profile address (⌘L then ⌘C) and Recto will offer to add it." = "Opens a LinkedIn search. Copy the profile address (⌘L then ⌘C) and Recto will offer to add it.";
 "Company logo as photo" = "Company logo as photo";
+"Restore original photo" = "Restore original photo";
+"Replace photo with logo" = "Replace photo with logo";
 "Try Again" = "Try Again";
 "Runs Apple Intelligence again. Fields you edited are kept." = "Runs Apple Intelligence again. Fields you edited are kept.";
 "Analyzing with Apple Intelligence…" = "Analyzing with Apple Intelligence…";

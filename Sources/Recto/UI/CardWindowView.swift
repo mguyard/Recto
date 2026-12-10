@@ -5,7 +5,6 @@ import SwiftUI
 struct CardActions {
     var save: (_ openAfter: Bool) -> Void
     var cancel: () -> Void
-    var sendToBackground: () -> Void
     var retryAI: () -> Void
     var searchLinkedIn: (CardModel) -> Void
     var acceptLinkedIn: () -> Void
@@ -20,18 +19,8 @@ struct CardWindowView: View {
 
     var body: some View {
         ZStack {
+            // Mise en arrière-plan : bouton jaune de la fenêtre (SessionWindowController).
             VStack(spacing: 0) {
-                // Bande de la barre de titre, à hauteur des boutons de la fenêtre : la fiche
-                // défile en dessous, sans passer sous le bouton « Arrière-plan ».
-                HStack {
-                    Spacer()
-                    if !session.didSave {
-                        BackgroundButton(action: actions.sendToBackground)
-                    }
-                }
-                .frame(height: 30)
-                .padding(.trailing, 10)
-
                 if session.cards.count > 1 {
                     PeopleStrip(session: session)
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -48,43 +37,6 @@ struct CardWindowView: View {
             GlowBorder(active: session.isAnalyzing)
         }
         .frame(minWidth: 420, idealWidth: 480, minHeight: 520, idealHeight: 700)
-    }
-}
-
-/// Bouton « Arrière-plan ». Dans la barre de titre, la bulle d'aide système ne s'affiche
-/// pas : une bulle maison apparaît après un court survol.
-private struct BackgroundButton: View {
-    let action: () -> Void
-    @State private var hovering = false
-    @State private var showHint = false
-
-    var body: some View {
-        Button {
-            showHint = false
-            action()
-        } label: {
-            Label(L10n.t("Background"), systemImage: "menubar.arrow.up.rectangle")
-        }
-        .buttonStyle(.glass)
-        .controlSize(.small)
-        .onHover { inside in
-            hovering = inside
-            guard inside else {
-                showHint = false
-                return
-            }
-            Task {
-                try? await Task.sleep(for: .milliseconds(600))
-                if hovering { showHint = true }
-            }
-        }
-        .popover(isPresented: $showHint, arrowEdge: .bottom) {
-            Text(L10n.t("Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready."))
-                .font(.callout)
-                .frame(width: 260, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(12)
-        }
     }
 }
 

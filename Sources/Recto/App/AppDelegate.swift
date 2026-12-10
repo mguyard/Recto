@@ -117,6 +117,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let windowItem = NSMenuItem()
         let windowMenu = NSMenu(title: L10n.t("Window"))
+        // ⌘M : une fiche passe en arrière-plan (CardPanel) ; grisé pour les fenêtres qu'on ne réduit pas.
+        windowMenu.addItem(withTitle: L10n.t("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenu.addItem(withTitle: L10n.t("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)

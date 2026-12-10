@@ -123,6 +123,7 @@ Recto s'ouvre ensuite automatiquement au démarrage du Mac. Pour l'éviter, déc
 - Apple Intelligence affine ensuite noms, postes, services, sociétés et adresses : les champs se remplissent en direct.
 - **Garde-fou :** une valeur proposée par l'IA n'est retenue que si elle figure vraiment dans le texte. Recto n'invente rien.
 - **Plusieurs personnes** dans une même sélection (fil d'e-mails, liste de participants) : une fiche par personne, à cocher ou décocher avant l'enregistrement.
+- **Arrière-plan :** le bouton jaune d'une fiche (ou ⌘M) la masque pendant que l'analyse continue. Le panneau de la barre des menus liste les fiches masquées, et une notification prévient quand l'une d'elles est prête.
 
 ### Fiche et enregistrement
 

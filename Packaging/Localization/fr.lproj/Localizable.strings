@@ -31,6 +31,7 @@
 "Paste" = "Coller";
 "Select All" = "Tout sélectionner";
 "Window" = "Fenêtre";
+"Minimize" = "Réduire";
 "Close" = "Fermer";
 "Analyze selection" = "Analyser la sélection";
 "Capture screen area" = "Capturer une zone de l'écran";
@@ -197,7 +198,6 @@
 "File" = "Fichier";
 
 /* Fiches en arrière-plan et nouvelle tentative Apple Intelligence */
-"Background" = "Arrière-plan";
 "Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready." = "Masque cette fenêtre pendant que l'analyse continue. Retrouvez la fiche dans le panneau de la barre des menus ; une notification vous prévient quand elle est prête.";
 "Analysis continues in the background" = "L'analyse continue en arrière-plan";
 "Card kept in the menu bar" = "Fiche gardée dans la barre des menus";

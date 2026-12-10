@@ -125,6 +125,7 @@ From then on, Recto opens automatically when your Mac starts. To prevent this, u
 - Apple Intelligence then refines names, job titles, departments, companies and addresses: the fields fill in live.
 - **Safeguard:** a value suggested by the AI is kept only if it really appears in the text. Recto doesn't make anything up.
 - **Several people** in one selection (an email thread, a list of attendees): one card per person, to check or uncheck before saving.
+- **Background:** the yellow button of a card (or ⌘M) hides it while the analysis continues. The menu bar panel lists hidden cards, and a notification tells you when one is ready.
 
 ### Card and saving
 

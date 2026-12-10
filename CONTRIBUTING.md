@@ -190,4 +190,4 @@ See [docs/ICON.md](docs/ICON.md).
 
 Types: `feat` (feature), `fix` (bug fix), `docs`, `refactor`, `perf`, `test`, `chore`, `ci`.
 
-The PR title is checked automatically, and its type sets the label that sorts the change in the notes of the next release.
+The PR title is checked automatically, and its type sets the label that sorts the change in the notes of the next release. On a pull request from a fork, the check can't add the label: the maintainer adds it.

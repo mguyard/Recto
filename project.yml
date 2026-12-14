@@ -23,7 +23,7 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.3.0"
+    MARKETING_VERSION: "1.4.0"
     # Préversion (« beta.2 ») : vide ici ; seul release.sh --beta la renseigne, par build-app.sh.
     RECTO_PRERELEASE: ""
     CURRENT_PROJECT_VERSION: "1"

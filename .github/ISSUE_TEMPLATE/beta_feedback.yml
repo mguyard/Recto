@@ -1,0 +1,67 @@
+name: "🧪 Beta feedback"
+description: "A bug, a remark or an idea about a beta version of Recto"
+title: "[Beta] "
+labels: [beta]
+assignees: mguyard
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing a beta version of Recto!
+
+        You can write in English or French. Everything is welcome: a bug, something unclear, or a remark on a new feature.
+
+        > [!IMPORTANT]
+        > This issue is **public**. If you attach a sample text or a screenshot,
+        > **replace the real data** (names, e-mails, numbers, addresses) with fictitious data.
+
+  - type: input
+    id: recto-version
+    attributes:
+      label: Beta version
+      description: Shown at the bottom of the menu bar panel and in Settings › About.
+      placeholder: "1.4.0 beta 1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of feedback
+      options:
+        - Bug
+        - Something unclear or hard to use
+        - Idea or remark
+    validations:
+      required: true
+
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: What you tried, what happened, and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: For a bug. Without precise steps, it will be hard to fix.
+      value: |
+        1.
+        2.
+        3.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag your images here (anonymized).
+
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Apple menu › About This Mac.
+      placeholder: "26.1"

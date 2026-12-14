@@ -18,7 +18,7 @@ App macOS de barre des menus : transforme un texte sélectionné (signature, car
 
 Une modification visible par l'utilisateur (fonction, réglage, raccourci, autorisation) met à jour les deux README dans le même changement. Une modification de l'outillage met à jour CONTRIBUTING.md ou docs/.
 
-**Homebrew.** La formule est dans un dépôt séparé, [mguyard/homebrew-tap](https://github.com/mguyard/homebrew-tap) (`Casks/recto.rb`, clone local : `../homebrew-tap`). `release.sh` y reporte version et SHA-256 à chaque Release publiée.
+**Homebrew.** La formule est dans un dépôt séparé, [mguyard/homebrew-tap](https://github.com/mguyard/homebrew-tap) (`Casks/recto.rb`, et `Casks/recto@beta.rb` pour les bêta ; clone local : `../homebrew-tap`). `release.sh` y reporte version et SHA-256 à chaque Release publiée (`Scripts/homebrew-cask.sh`).
 
 ## Priorité des règles ECC
 
@@ -74,7 +74,7 @@ Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNum
 - **L'IA n'invente rien.** Toute valeur proposée par le modèle passe par `TextTools.isGrounded` contre le texte source avant d'être retenue.
 - **Tout reste sur le Mac.** Deux accès réseau seulement :
   - `LogoFetcher` : option désactivée par défaut, session éphémère, HTTPS, uniquement le site de l'entreprise (domaine de l'e-mail, ou le site vers lequel il redirige ; les icônes hébergées sur un autre domaine sont ignorées), jamais un service tiers, domaines personnels ignorés.
-  - `UpdateChecker` (demandé par le mainteneur) : une requête à l'API publique GitHub (dernière Release de Recto), session éphémère, `User-Agent` générique, au lancement puis au plus une fois par jour à l'ouverture du panneau ou des réglages, sans minuteur. Désactivable (Réglages › À propos).
+  - `UpdateChecker` (demandé par le mainteneur) : une requête à l'API publique GitHub (dernière Release de Recto ; avec « Recevoir les versions bêta », ou sur une bêta installée, les 10 dernières Releases, préversions comprises), session éphémère, `User-Agent` générique, au lancement puis au plus une fois par jour à l'ouverture du panneau ou des réglages, sans minuteur. Désactivable (Réglages › À propos).
 
   N'ajouter aucun autre appel réseau (ni télémétrie) sans demande explicite.
 - **Contacts.** Ne lire que les clés de `ContactsService.keys`. Le champ Note est inaccessible (autorisation `com.apple.developer.contacts.notes` réservée par Apple). Conséquence depuis macOS 26 : toute mise à jour d'une fiche qui a une note échoue (erreur 134092), et Exchange ajoute une note à chaque fiche. `ContactsService` confie alors la mise à jour à l'app Contacts en AppleScript (`ContactsAppBridge`, autorisation Automatisation, `com.apple.security.automation.apple-events`). Le script est composé par `ContactsAppScript` (logique pure, testée) ; l'app Contacts n'accepte que sa liste de messageries (pas Teams, Slack, WhatsApp).
@@ -83,7 +83,7 @@ Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNum
 - **App non sandboxée** (`Packaging/Recto.entitlements`) : nécessaire pour lire la sélection des autres apps.
 - **Recto et Recto Dev.** Release : « Recto », `com.mguyard.recto`. Debug (Xcode) : « Recto Dev », `com.mguyard.recto.debug`, conçue pour tourner en même temps que la version installée : réglages et autorisations séparés, service « Create Contact with Recto Dev » sur son propre port (`NSPortName`, enregistré par `NSRegisterServicesProvider` dans `AppDelegate`), raccourcis par défaut avec ⌥ en plus (`#if DEBUG` dans `AppSettings`), marteau sur l'icône (`StatusItemController`), pas d'inscription à l'ouverture de session. Le nom vient de `RECTO_DISPLAY_NAME` (`project.yml`) ; `build-app.sh` le remplace par « Recto ». Tout nouveau nom d'app dans `Info.plist` passe par cette variable. Le fichier Debug est `Recto Dev.app` (`PRODUCT_NAME`, module toujours `Recto`, exécutable `$(EXECUTABLE_NAME)`) : deux `Recto.app` se confondaient dans Réglages Système, et autoriser Recto Dev retirait l'autorisation de Recto.
 - **Menu Services.** macOS inscrit chaque copie de `Recto.app` qu'il repère, et chacune ajoute son entrée « Créer un contact avec Recto ». `build-app.sh` ne laisse donc aucune copie dans `dist/` avec `--install` ou `--dmg` : ne pas revenir sur ce comportement. Ne pas laisser traîner de build dans un dossier parcouru par le Finder ou Spotlight.
-- **Version** : uniquement `MARKETING_VERSION` dans `project.yml`, en trois nombres (`1.1.0`). Elle est affichée en bas du panneau et dans Réglages › À propos. Elle suit le versionnage sémantique, d'après le type des PR fusionnées depuis la dernière Release : au moins une `feat` augmente le deuxième nombre et remet le dernier à zéro (1.1.2 → 1.2.0) ; sans `feat` (corrections `fix`…), seul le dernier augmente (1.2.0 → 1.2.1).
+- **Version** : uniquement `MARKETING_VERSION` dans `project.yml`, en trois nombres (`1.1.0`). Les bêta (`v1.4.0-beta.N`, préversions GitHub, cask `recto@beta`) sont numérotées par `release.sh --beta` d'après les tags ; la préversion passe par `RECTO_PRERELEASE` → clé `RectoPrerelease` d'Info.plist, jamais par `MARKETING_VERSION`. Une bêta remplace la version stable (même identifiant, même signature). Elle est affichée en bas du panneau et dans Réglages › À propos. Elle suit le versionnage sémantique, d'après le type des PR fusionnées depuis la dernière Release : au moins une `feat` augmente le deuxième nombre et remet le dernier à zéro (1.1.2 → 1.2.0) ; sans `feat` (corrections `fix`…), seul le dernier augmente (1.2.0 → 1.2.1).
 - **Projet Xcode** : `Recto.xcodeproj` est généré par `xcodegen` depuis `project.yml` et ignoré par git. Ne jamais le modifier à la main.
 
 ## Commandes
@@ -95,7 +95,7 @@ xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build
 swift test                                                  # tests de l'analyse
 python3 Scripts/check-l10n.py --fix-en                      # 0 problème attendu
 ./Scripts/build-app.sh [--install] [--dmg]                  # app complète (Release)
-./Scripts/release.sh [--draft]                              # publication : voir docs/RELEASING.md
+./Scripts/release.sh [--beta] [--draft]                     # publication (stable ou bêta) : voir docs/RELEASING.md
 python3 Scripts/make_icon_layers.py                         # calques de l'icône
 swift Scripts/make_dmg_background.swift                     # fond du .dmg (Packaging/dmg-background.tiff)
 ./Scripts/create-signing-cert.sh                            # certificat « Recto Code Signing »

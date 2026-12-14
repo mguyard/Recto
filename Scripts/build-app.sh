@@ -13,6 +13,7 @@
 #   BUNDLE_ID=com.exemple.recto          identifiant de l'app (défaut : com.mguyard.recto)
 #   SIGN_IDENTITY="Developer ID Application: …"   certificat (détecté automatiquement sinon)
 #   NOTARY_PROFILE=recto                 profil notarytool : notarise le .dmg (Developer ID requis)
+#   RECTO_PRERELEASE=beta.2              préversion (release.sh --beta) : l'app affiche « 1.4.0 bêta 2 »
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -57,10 +58,16 @@ cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 # Version : celle de project.yml (MARKETING_VERSION), source unique avec le projet Xcode.
 VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9][0-9.]*\)"\{0,1\}.*/\1/p' project.yml | head -1)"
 VERSION="${VERSION:-1.0}"
+# Préversion facultative (« beta.2 ») : lettres minuscules, chiffres et points seulement.
+RECTO_PRERELEASE="${RECTO_PRERELEASE:-}"
+[[ -z "$RECTO_PRERELEASE" || "$RECTO_PRERELEASE" =~ ^[a-z0-9]+(\.[a-z0-9]+)*$ ]] \
+    || fail "RECTO_PRERELEASE invalide : $RECTO_PRERELEASE (exemple : beta.2)."
+FULL_VERSION="$VERSION${RECTO_PRERELEASE:+-$RECTO_PRERELEASE}"
 BUILD_NUMBER="$(date +%Y%m%d%H%M)"
 sed -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/" \
     -e "s/\$(CURRENT_PROJECT_VERSION)/$BUILD_NUMBER/" \
     -e "s/\$(MARKETING_VERSION)/$VERSION/" \
+    -e "s/\$(RECTO_PRERELEASE)/$RECTO_PRERELEASE/" \
     -e "s/\$(RECTO_DISPLAY_NAME)/$APP_NAME/g" \
     -e "s/\$(EXECUTABLE_NAME)/$APP_NAME/" \
     Packaging/Info.plist > "$APP/Contents/Info.plist"
@@ -139,7 +146,7 @@ printf "\n\033[1;32m✓ %s\033[0m\n" "$APP"
 
 # --- Image disque (.dmg) ----------------------------------------------------------
 if (( MAKE_DMG )); then
-    DMG="$DIST/$APP_NAME-$VERSION.dmg"
+    DMG="$DIST/$APP_NAME-$FULL_VERSION.dmg"
     step "Création de $(basename "$DMG")"
     VOLUME="/Volumes/$APP_NAME"
     # Le Finder désigne le volume par son nom : un autre « Recto » monté (un ancien .dmg

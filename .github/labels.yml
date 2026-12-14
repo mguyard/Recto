@@ -28,6 +28,9 @@
   color: 4a97d6
 
 # Other labels
+- name: beta
+  description: Feedback on a beta version
+  color: '6b5cf6'
 - name: dependencies
   description: Dependency update (Dependabot)
   color: '0366d6'

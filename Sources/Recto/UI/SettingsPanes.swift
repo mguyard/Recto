@@ -380,7 +380,7 @@ struct AboutPane: View {
                 .shadow(color: .black.opacity(0.22), radius: 10, y: 8)
                 .accessibilityHidden(true)
             Text(verbatim: "Recto").font(.system(size: 26, weight: .heavy))
-            Text(L10n.f("Version %@", UpdateChecker.currentVersion)).foregroundStyle(.secondary).monospacedDigit()
+            Text(L10n.f("Version %@", UpdateChecker.currentDisplayVersion)).foregroundStyle(.secondary).monospacedDigit()
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 6)
@@ -389,11 +389,18 @@ struct AboutPane: View {
 
         GlassGroup {
             OnboardingRow(tile: rowTile("arrow.down.circle.fill", TilePalette.blue), title: L10n.t("Check for updates automatically"),
-                          detail: L10n.t("At launch, then at most once a day. Only the public list of releases is read on GitHub."),
-                          divider: false) {
+                          detail: L10n.t("At launch, then at most once a day. Only the public list of releases is read on GitHub.")) {
                 Toggle("", isOn: $settings.autoCheckUpdates).toggleStyle(.switch).labelsHidden()
             }
+            OnboardingRow(tile: rowTile("testtube.2", TilePalette.indigo), title: L10n.t("Receive beta versions"),
+                          detail: UpdateChecker.isRunningBeta
+                              ? L10n.t("You are using a beta version: the next betas and the stable version are offered.")
+                              : L10n.t("Try new features before everyone else. A beta may contain bugs: your feedback helps fix them."),
+                          divider: false) {
+                Toggle("", isOn: $settings.receiveBetaUpdates).toggleStyle(.switch).labelsHidden()
+            }
         }
+        .onChange(of: settings.receiveBetaUpdates) { _, _ in updates.betaPreferenceChanged() }
 
         HStack(spacing: 10) {
             Button(L10n.t("Project on GitHub")) { NSWorkspace.shared.open(URL(string: "https://github.com/mguyard/Recto")!) }
@@ -440,7 +447,7 @@ struct AboutPane: View {
         if let release = updates.available {
             AppTile(symbol: "arrow.down", colors: TilePalette.indigo, size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.f("Recto %@ is available", release.version)).font(.headline)
+                Text(L10n.f("Recto %@ is available", release.displayVersion)).font(.headline)
                 Button(L10n.t("See What's New")) { NSWorkspace.shared.open(release.url) }
                     .buttonStyle(.link).font(.callout)
             }

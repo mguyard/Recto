@@ -141,7 +141,7 @@ Sources/Recto/
   UI/         contact card, search, settings, welcome tour (Onboarding/), effects, Xcode previews
 Tests/RectoTests/  analysis tests (swift test), sample signatures in Signatures/
 Packaging/    Info.plist, entitlements, signing (.xcconfig), icons, translations
-Scripts/      check.sh, build-app.sh, release.sh, create-signing-cert.sh, check-l10n.py, make_icon_layers.py
+Scripts/      check.sh, build-app.sh, release.sh (+ homebrew-cask.sh), create-signing-cert.sh, check-l10n.py, make_icon_layers.py
 .githooks/    pre-push (runs Scripts/check.sh)
 docs/         release publishing, icon
 project.yml   Xcode project description (XcodeGen)

@@ -80,6 +80,7 @@
 "Address" = "Address";
 "Websites" = "Websites";
 "Already in Contacts" = "Already in Contacts";
+"%@ beta %@" = "%@ beta %@";
 "Recto isn't allowed to control Contacts. Allow it in System Settings › Privacy & Security › Automation." = "Recto isn't allowed to control Contacts. Allow it in System Settings › Privacy & Security › Automation.";
 "Contacts couldn't update the card: %@" = "Contacts couldn't update the card: %@";
 "The contact photo could not be read." = "The contact photo could not be read.";
@@ -381,6 +382,9 @@
 "Version %@" = "Version %@";
 "Check for updates automatically" = "Check for updates automatically";
 "At launch, then at most once a day. Only the public list of releases is read on GitHub." = "At launch, then at most once a day. Only the public list of releases is read on GitHub.";
+"Receive beta versions" = "Receive beta versions";
+"You are using a beta version: the next betas and the stable version are offered." = "You are using a beta version: the next betas and the stable version are offered.";
+"Try new features before everyone else. A beta may contain bugs: your feedback helps fix them." = "Try new features before everyone else. A beta may contain bugs: your feedback helps fix them.";
 "Project on GitHub" = "Project on GitHub";
 "Report a Problem" = "Report a Problem";
 "GPL-3.0 License" = "GPL-3.0 License";

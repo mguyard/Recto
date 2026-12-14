@@ -186,7 +186,7 @@ La fenêtre de réglages a une barre latérale, une section par thème :
 | **Nettoyage et compléments** | Noms en majuscules, date d'ajout, logo de l'entreprise. |
 | **Champs** | Les champs toujours affichés sur une nouvelle fiche. |
 | **Autorisations** | L'état de chaque accès macOS, avec un bouton pour l'accorder. |
-| **À propos** | La version installée, les nouvelles versions et la recherche automatique des mises à jour. |
+| **À propos** | La version installée, les nouvelles versions, la recherche automatique des mises à jour et **Recevoir les versions bêta**. |
 
 ## Autorisations
 
@@ -216,7 +216,7 @@ Le bug a été trouvé et documenté par [takaaki024](https://blog.takaaki024.co
 - **Tout reste sur le Mac.** L'analyse utilise le modèle Apple Intelligence embarqué et la reconnaissance de texte de macOS. Aucun texte, aucun contact n'est envoyé ailleurs.
 - **Réseau : deux usages, rien d'autre.**
   - L'option « logo de l'entreprise », désactivée par défaut, télécharge un logo, et uniquement depuis le site de l'entreprise (le domaine de son e-mail, ou le site vers lequel ce domaine redirige). Les domaines personnels comme gmail.com sont ignorés.
-  - La recherche des mises à jour lit la liste publique des versions de Recto sur GitHub, au lancement puis au plus une fois par jour, quand vous ouvrez le menu ou les réglages. Rien n'est envoyé à part la requête elle-même. Désactivable dans **Réglages › À propos**.
+  - La recherche des mises à jour lit la liste publique des versions de Recto sur GitHub, au lancement puis au plus une fois par jour, quand vous ouvrez le menu ou les réglages. Rien n'est envoyé à part la requête elle-même. Désactivable dans **Réglages › À propos**. Avec **Recevoir les versions bêta**, la même requête lit les dernières versions, bêta comprises.
 - **Pas de statistiques, pas de télémétrie.**
 - **Sobre :** au repos, Recto n'a ni minuteur ni surveillance. Ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche.
 - **Contacts :** Recto ne lit que les champs dont il a besoin. Le champ Note n'est pas accessible (Apple le réserve aux apps disposant d'une autorisation spéciale). Depuis macOS 26, macOS refuse aussi à ces apps de modifier une fiche qui a une note, et Exchange en ajoute une à chaque fiche : Recto demande alors à l'app Contacts d'appliquer les changements. La note n'est ni lue ni modifiée.
@@ -273,6 +273,14 @@ Un autre problème ? [Ouvrez un ticket](https://github.com/mguyard/Recto/issues/
 4. Pour effacer aussi ses réglages, lancez dans le Terminal : `defaults delete com.mguyard.recto`
 
 Les contacts enregistrés restent dans Contacts.
+
+### Versions bêta
+
+Les bêta permettent d'essayer les prochaines fonctions avant tout le monde. Elles peuvent contenir des bugs : signalez-les dans un [retour sur la bêta](https://github.com/mguyard/Recto/issues/new?template=beta_feedback.yml). Une bêta remplace la version stable et garde vos réglages et vos autorisations.
+
+- **Recevoir les bêta :** activez **Recevoir les versions bêta** dans **Réglages › À propos** : Recto annonce alors aussi les bêta. Avec Homebrew : `brew uninstall --cask recto && brew install --cask mguyard/tap/recto@beta`, puis `brew update && brew upgrade` comme d'habitude. Les bêta sont aussi sur la [page des versions](https://github.com/mguyard/Recto/releases), marquées « Pre-release ».
+- **Pendant que vous utilisez une bêta,** Recto propose les bêta suivantes et la version stable qui les suit, même réglage désactivé. Avec Homebrew, `recto@beta` passe lui aussi à la version stable.
+- **Revenir à la version stable :** désactivez le réglage, puis installez la [dernière version stable](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg) par-dessus la bêta. Avec Homebrew : `brew uninstall --cask recto@beta && brew install --cask recto`. Les données qu'une bêta a enregistrées dans un format plus récent sont ignorées par une version plus ancienne, jamais supprimées.
 
 ## Contribuer
 

@@ -6,7 +6,7 @@ Maintainer only. A release is a [GitHub Release](https://github.com/mguyard/Rect
 
 1. Check that `swift test` passes. Bump `MARKETING_VERSION` in `project.yml`, with three numbers, then commit and push to `main`. Versions follow semantic versioning, based on the type of the pull requests merged since the last release: if at least one is a `feat`, bump the second number and reset the last one (`1.1.2` → `1.2.0`); otherwise (`fix`…), bump only the last one (`1.2.0` → `1.2.1`).
 
-   Installed copies find the new version through the GitHub API (latest published Release, drafts and pre-releases ignored), at most once a day, and announce it in the menu and in Settings › About.
+   Installed copies find the new version through the GitHub API (latest published Release, drafts and pre-releases ignored), at most once a day, and announce it in the menu and in Settings › About. Copies with **Receive beta versions** on, or running a beta, read the latest releases instead, pre-releases included (see [Beta versions](#beta-versions)).
 2. Run:
 
    ```bash
@@ -26,6 +26,20 @@ The script:
 4. updates the Homebrew cask (`Casks/recto.rb` in [mguyard/homebrew-tap](https://github.com/mguyard/homebrew-tap)) with the new version and checksum, so that `brew upgrade` offers it. With `--draft`, this step is skipped, since the .dmg is not public yet: once the draft is published, update `version` and `sha256` in the cask by hand (the script prints both).
 
 You need [GitHub CLI](https://cli.github.com) signed in (`gh auth login`).
+
+## Beta versions
+
+A beta lets testers try the next version before it is stable. It is published from `main`, like a stable version, once the pull requests to test are merged:
+
+```bash
+./Scripts/release.sh --beta
+```
+
+- **Version**: `MARKETING_VERSION` stays the version being prepared (`1.4.0`). The script numbers the beta from the existing tags: `v1.4.0-beta.1`, then `v1.4.0-beta.2`… It refuses if `v1.4.0` is already published. The app shows "Recto 1.4.0 beta 1": `build-app.sh` writes `beta.1` in the `RectoPrerelease` key of Info.plist (`RECTO_PRERELEASE` variable), while `CFBundleShortVersionString` keeps three numbers.
+- **GitHub**: the Release is a **pre-release**. GitHub leaves it out of "latest": the README link and the update check of stable copies never offer it. Its notes start with a beta warning and a link to the "Beta feedback" issue form (label `beta`), and list the changes since the previous beta (or since the last stable version for the first one).
+- **Homebrew**: the script updates the `recto@beta` cask in [mguyard/homebrew-tap](https://github.com/mguyard/homebrew-tap), and creates it from `recto.rb` at the first beta. The two casks install the same `Recto.app` and declare each other as conflicting.
+- **Stable version after betas**: run `./Scripts/release.sh` as usual. The notes list every change since the last stable version, betas included, and `recto@beta` moves to the stable version too, so that testers receive it.
+- **Same app**: a beta keeps the name, identifier and signature of the stable version. It replaces it, with the same settings and permissions, and macOS does not ask for "Open Anyway" again.
 
 ## The .dmg
 

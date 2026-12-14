@@ -70,6 +70,7 @@ final class AppSettings: ObservableObject {
         static let recentContactIDs = "recentContactIDs"
         static let defaultGroups = "defaultGroups"
         static let autoCheckUpdates = "autoCheckUpdates"
+        static let receiveBetaUpdates = "receiveBetaUpdates"
     }
 
     @Published var useAI: Bool { didSet { defaults.set(useAI, forKey: Key.useAI) } }
@@ -100,6 +101,8 @@ final class AppSettings: ObservableObject {
     }
     /// Recherche automatique des nouvelles versions (UpdateChecker).
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) } }
+    /// Proposer aussi les versions bêta (préversions GitHub). Désactivé par défaut.
+    @Published var receiveBetaUpdates: Bool { didSet { defaults.set(receiveBetaUpdates, forKey: Key.receiveBetaUpdates) } }
     /// Groupe par défaut pour chaque compte : [identifiant du compte : identifiant du groupe].
     @Published var defaultGroups: [String: String] { didSet { defaults.set(defaultGroups, forKey: Key.defaultGroups) } }
 
@@ -118,7 +121,8 @@ final class AppSettings: ObservableObject {
             Key.fetchLogos: false,
             Key.interfaceLanguage: "system",
             Key.didOnboard: false,
-            Key.autoCheckUpdates: true
+            Key.autoCheckUpdates: true,
+            Key.receiveBetaUpdates: false
         ])
         useAI = defaults.bool(forKey: Key.useAI)
         aiTimeout = defaults.integer(forKey: Key.aiTimeout)
@@ -131,6 +135,7 @@ final class AppSettings: ObservableObject {
         interfaceLanguage = defaults.string(forKey: Key.interfaceLanguage) ?? "system"
         didOnboard = defaults.bool(forKey: Key.didOnboard)
         autoCheckUpdates = defaults.bool(forKey: Key.autoCheckUpdates)
+        receiveBetaUpdates = defaults.bool(forKey: Key.receiveBetaUpdates)
         defaultGroups = (defaults.dictionary(forKey: Key.defaultGroups) as? [String: String]) ?? [:]
 
         if let raw = defaults.array(forKey: Key.template) as? [String] {

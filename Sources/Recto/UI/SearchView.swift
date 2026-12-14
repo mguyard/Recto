@@ -73,7 +73,7 @@ struct SearchView: View {
                 Button(action: actions.openAbout) {
                     HStack(spacing: 10) {
                         AppTile(symbol: "arrow.down", colors: TilePalette.indigo, size: 22)
-                        Text(L10n.f("Recto %@ is available", release.version)).font(.callout.weight(.semibold))
+                        Text(L10n.f("Recto %@ is available", release.displayVersion)).font(.callout.weight(.semibold))
                         Spacer()
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
@@ -94,7 +94,7 @@ struct SearchView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(verbatim: "Recto \(UpdateChecker.currentVersion)")
+                Text(verbatim: "Recto \(UpdateChecker.currentDisplayVersion)")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.tertiary)
                 Button {

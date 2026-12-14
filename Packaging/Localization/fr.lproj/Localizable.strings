@@ -438,6 +438,10 @@
 "Click a shortcut, then type the new combination. You can also right-click a selection › Services › Create Contact with Recto." = "Cliquez sur un raccourci, puis tapez la nouvelle combinaison. Vous pouvez aussi faire un clic droit sur une sélection › Services › Créer un contact avec Recto.";
 "Version %@" = "Version %@";
 "Check for updates automatically" = "Rechercher automatiquement les mises à jour";
+"Receive beta versions" = "Recevoir les versions bêta";
+"Try new features before everyone else. A beta may contain bugs: your feedback helps fix them." = "Essayez les nouvelles fonctions avant tout le monde. Une bêta peut contenir des bugs : vos retours aident à les corriger.";
+"You are using a beta version: the next betas and the stable version are offered." = "Vous utilisez une version bêta : les bêta suivantes et la version stable vous sont proposées.";
+"%@ beta %@" = "%@ bêta %@";
 "At launch, then at most once a day. Only the public list of releases is read on GitHub." = "Au lancement, puis au plus une fois par jour. Seule la liste publique des versions est lue sur GitHub.";
 "Project on GitHub" = "Projet sur GitHub";
 "Report a Problem" = "Signaler un problème";

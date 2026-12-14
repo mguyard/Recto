@@ -188,7 +188,7 @@ The settings window has a sidebar, one section per topic:
 | **Cleanup and extras** | Names in capitals, "Added from" date, company logo. |
 | **Fields** | The fields always shown on a new card. |
 | **Permissions** | The status of each macOS permission, with a button to grant it. |
-| **About** | The installed version, new versions and the automatic update check. |
+| **About** | The installed version, new versions, the automatic update check and **Receive beta versions**. |
 
 ## Permissions
 
@@ -218,7 +218,7 @@ The bug was found and documented by [takaaki024](https://blog.takaaki024.com/pos
 - **Everything stays on your Mac.** The analysis uses the on-device Apple Intelligence model and macOS text recognition. No text and no contact is sent anywhere.
 - **Network: two uses, nothing else.**
   - The "company logo" option, off by default, downloads a logo, and only from the company's own website (the domain of its email address, or the site that domain redirects to). Personal domains such as gmail.com are ignored.
-  - The update check reads the public list of Recto releases on GitHub, at launch and then at most once a day, when you open the menu or the settings. Nothing is sent except the request itself. Turn it off in **Settings › About**.
+  - The update check reads the public list of Recto releases on GitHub, at launch and then at most once a day, when you open the menu or the settings. Nothing is sent except the request itself. Turn it off in **Settings › About**. With **Receive beta versions**, the same request reads the latest releases, betas included.
 - **No analytics, no telemetry.**
 - **Lightweight:** when idle, Recto runs no timer and watches nothing. What an analysis needs is created on demand and released when the card closes.
 - **Cards waiting for review** are kept on the Mac, in Recto's folder (`~/Library/Application Support/com.mguyard.recto/Queue`), readable only by your user account. Each one is deleted as soon as it is saved or rejected.
@@ -276,6 +276,14 @@ Something else? [Open an issue](https://github.com/mguyard/Recto/issues/new/choo
 4. To also erase its settings, run in Terminal: `defaults delete com.mguyard.recto`
 
 The contacts you saved stay in Contacts.
+
+### Beta versions
+
+Betas let you try the next features before everyone else. They may contain bugs: tell us what you find in a [beta feedback](https://github.com/mguyard/Recto/issues/new?template=beta_feedback.yml). A beta replaces the stable version and keeps your settings and permissions.
+
+- **Getting betas:** turn on **Receive beta versions** in **Settings › About**: Recto then also announces betas. With Homebrew: `brew uninstall --cask recto && brew install --cask mguyard/tap/recto@beta`, then `brew update && brew upgrade` as usual. Betas are also on the [Releases page](https://github.com/mguyard/Recto/releases), marked "Pre-release".
+- **While you use a beta,** Recto offers the next betas and the stable version that follows them, even with the setting off. With Homebrew, `recto@beta` moves on to the stable version too.
+- **Going back to the stable version:** turn the setting off, then install the [latest stable version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg) over the beta. With Homebrew: `brew uninstall --cask recto@beta && brew install --cask recto`. Data that a beta saved in a newer format is ignored by an older version, never deleted.
 
 ## Contributing
 

@@ -171,7 +171,7 @@ private struct SettingsSidebar: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: "Recto").font(.headline)
-                    Text(L10n.f("Version %@", UpdateChecker.currentVersion)).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.f("Version %@", UpdateChecker.currentDisplayVersion)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 8)

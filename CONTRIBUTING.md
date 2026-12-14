@@ -92,7 +92,7 @@ xcodebuild -project Recto.xcodeproj -scheme Recto -configuration Debug build
 
 ## Tests
 
-The tests cover the analysis: local rules, the AI safeguard and the merge with the local rules, contact QR codes, phone numbers, countries, and a set of sample signatures. They use [Swift Testing](https://developer.apple.com/documentation/testing) and run with SwiftPM, without launching the app or touching your contacts:
+The tests cover the analysis: local rules, the AI safeguard and the merge with the local rules, contact QR codes, phone numbers, countries, and a set of sample signatures. They also cover the queue of cards waiting for review: file format, conversion to and from a card, and the rules of **Approve All Without Duplicates**. They use [Swift Testing](https://developer.apple.com/documentation/testing) and run with SwiftPM, without launching the app or touching your contacts:
 
 ```bash
 swift test
@@ -139,7 +139,8 @@ Sources/Recto/
   Contacts/   accounts, groups, duplicates, merge, undo, logo
   Model/      contact card draft, field catalog
   UI/         contact card, search, settings, welcome tour (Onboarding/), effects, Xcode previews
-Tests/RectoTests/  analysis tests (swift test), sample signatures in Signatures/
+Sources/RectoExchange/  file format of the cards waiting for review (Foundation only, no UI)
+Tests/RectoTests/  analysis and queue tests (swift test), sample signatures in Signatures/
 Packaging/    Info.plist, entitlements, signing (.xcconfig), icons, translations
 Scripts/      check.sh, build-app.sh, release.sh (+ homebrew-cask.sh), create-signing-cert.sh, check-l10n.py, make_icon_layers.py
 .githooks/    pre-push (runs Scripts/check.sh)

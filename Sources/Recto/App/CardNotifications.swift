@@ -1,33 +1,7 @@
 import AppKit
-import Observation
 import UserNotifications
 
-/// Fiches mises en arrière-plan : leur fenêtre est masquée, l'analyse continue.
-/// Le panneau de la barre des menus les liste ; rien n'est écrit sur le disque.
-@MainActor
-@Observable
-final class BackgroundCards {
-    static let shared = BackgroundCards()
-
-    private(set) var sessions: [CaptureSession] = []
-
-    private init() {}
-
-    func contains(_ id: UUID) -> Bool {
-        sessions.contains { $0.id == id }
-    }
-
-    func add(_ session: CaptureSession) {
-        guard !contains(session.id) else { return }
-        sessions.append(session)
-    }
-
-    func remove(_ id: UUID) {
-        sessions.removeAll { $0.id == id }
-    }
-}
-
-/// Notifications macOS de fin d'analyse d'une fiche en arrière-plan.
+/// Notifications macOS de fin d'analyse d'une fiche en attente.
 /// Un clic sur la notification rouvre la fiche.
 @MainActor
 final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
@@ -41,7 +15,7 @@ final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
         center.delegate = self
     }
 
-    /// Demandée à la première mise en arrière-plan, pas au lancement.
+    /// Demandée à la première mise en attente, pas au lancement.
     func requestAuthorization() {
         // Réponse livrée sur une file système, hors du fil principal : la closure ne doit
         // pas hériter de l'isolement de la classe (contrôle à l'exécution du mode Swift 6).

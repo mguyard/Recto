@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = StatusItemController()
         CardNotifications.shared.install()
+        // Fiches en attente gardées sur le disque ; une analyse interrompue par l'arrêt reprend.
+        AppController.shared.loadPendingCards()
 
         HotKeyCenter.shared.onPress = { action in
             AppController.shared.perform(action)
@@ -68,22 +70,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        AppController.shared.prepareForTermination()
         ContactsService.shared.removeSharedFiles()
-    }
-
-    /// Les fiches en arrière-plan ne sont gardées qu'en mémoire : on prévient avant de les perdre.
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let count = BackgroundCards.shared.sessions.count
-        guard count > 0 else { return .terminateNow }
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = count > 1
-            ? L10n.f("%lld cards are still in the background", count)
-            : L10n.t("A card is still in the background")
-        alert.informativeText = L10n.t("Cards in the background are only kept in memory: quitting Recto discards them.")
-        alert.addButton(withTitle: L10n.t("Quit"))
-        alert.addButton(withTitle: L10n.t("Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
     }
 
     /// Une app sans menu visible a quand même besoin d'un menu Édition

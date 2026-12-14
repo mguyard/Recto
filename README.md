@@ -125,7 +125,7 @@ From then on, Recto opens automatically when your Mac starts. To prevent this, u
 - Apple Intelligence then refines names, job titles, departments, companies and addresses: the fields fill in live.
 - **Safeguard:** a value suggested by the AI is kept only if it really appears in the text. Recto doesn't make anything up.
 - **Several people** in one selection (an email thread, a list of attendees): one card per person, to check or uncheck before saving.
-- **Background:** the yellow button of a card (or ⌘M) hides it while the analysis continues. The menu bar panel lists hidden cards, and a notification tells you when one is ready.
+- **Later:** the yellow button of a card (or ⌘M) keeps it for later, even if you quit Recto or restart the Mac; an analysis in progress continues. The menu bar panel shows the five most recent cards waiting for review, and a notification tells you when one is ready. Beyond five, **Show All** opens the **Pending Cards** window: filters, **Reject Selected…**, and **Approve All Without Duplicates**, which saves in one go (and undoes in one go) every ready card whose person is not already in Contacts, or whose duplicate you already settled in the card. Select several cards (⌘-click, ⇧-click) to reject them together, or to approve only them with **Approve Selected**: the same rules apply. Double-click a card to review it. The red button of a card rejects it.
 
 ### Card and saving
 
@@ -221,6 +221,7 @@ The bug was found and documented by [takaaki024](https://blog.takaaki024.com/pos
   - The update check reads the public list of Recto releases on GitHub, at launch and then at most once a day, when you open the menu or the settings. Nothing is sent except the request itself. Turn it off in **Settings › About**. With **Receive beta versions**, the same request reads the latest releases, betas included.
 - **No analytics, no telemetry.**
 - **Lightweight:** when idle, Recto runs no timer and watches nothing. What an analysis needs is created on demand and released when the card closes.
+- **Cards waiting for review** are kept on the Mac, in Recto's folder (`~/Library/Application Support/com.mguyard.recto/Queue`), readable only by your user account. Each one is deleted as soon as it is saved or rejected.
 - **Contacts:** Recto reads only the fields it needs. The Note field is not accessible (Apple reserves it for apps with a special entitlement). Since macOS 26, macOS also refuses to let such apps change a card that has a note, and Exchange adds one to every card: Recto then asks the Contacts app to apply the changes. The note is neither read nor changed.
 
 ## Troubleshooting

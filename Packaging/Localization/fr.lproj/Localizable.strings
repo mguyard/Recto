@@ -200,11 +200,13 @@
 "%d s" = "%d s";
 "File" = "Fichier";
 
-/* Fiches en arrière-plan et nouvelle tentative Apple Intelligence */
-"Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready." = "Masque cette fenêtre pendant que l'analyse continue. Retrouvez la fiche dans le panneau de la barre des menus ; une notification vous prévient quand elle est prête.";
+/* Fiches en attente et nouvelle tentative Apple Intelligence */
+"Keeps this card for later, even if Recto quits. Find it in the menu bar panel; a notification tells you when its analysis is done." = "Garde cette fiche pour plus tard, même si vous quittez Recto. Retrouvez-la dans le panneau de la barre des menus ; une notification vous prévient quand son analyse est terminée.";
 "Analysis continues in the background" = "L'analyse continue en arrière-plan";
 "Card kept in the menu bar" = "Fiche gardée dans la barre des menus";
-"In the background" = "En arrière-plan";
+"Waiting for review" = "En attente de validation";
+"%lld waiting for review" = "%lld en attente de validation";
+"Show All" = "Tout afficher";
 "Ready to review" = "Prête à vérifier";
 "Open the card" = "Ouvrir la fiche";
 "Discard this card" = "Abandonner cette fiche";
@@ -213,10 +215,34 @@
 "Card ready to review" = "Fiche prête à vérifier";
 "Apple Intelligence analysis failed" = "L'analyse Apple Intelligence a échoué";
 "%@ — open the card to try again." = "%@ — ouvrez la fiche pour réessayer.";
-"A card is still in the background" = "Une fiche est encore en arrière-plan";
-"%lld cards are still in the background" = "%lld fiches sont encore en arrière-plan";
-"Cards in the background are only kept in memory: quitting Recto discards them." = "Les fiches en arrière-plan ne sont gardées qu'en mémoire : quitter Recto les abandonne.";
-"Quit" = "Quitter";
+"This card could not be kept for later" = "Cette fiche n'a pas pu être gardée pour plus tard";
+"This card is no longer available" = "Cette fiche n'est plus disponible";
+
+/* Fenêtre des fiches en attente */
+"Pending Cards" = "Fiches en attente";
+"All" = "Toutes";
+"Ready" = "Prêtes";
+"Duplicates" = "Doublons";
+"Analyzing" = "En analyse";
+"Failed" = "En échec";
+"No cards waiting for review" = "Aucune fiche en attente de validation";
+"Reject…" = "Rejeter…";
+"Reject Selected…" = "Rejeter la sélection…";
+"Reject" = "Rejeter";
+"Reject this card?" = "Rejeter cette fiche ?";
+"Reject %lld cards?" = "Rejeter %lld fiches ?";
+"Their details are deleted. This cannot be undone." = "Leurs coordonnées sont supprimées. Cette action est irréversible.";
+"Its details are deleted. This cannot be undone." = "Ses coordonnées sont supprimées. Cette action est irréversible.";
+"Approve All Without Duplicates" = "Tout approuver (sans doublon)";
+"Approve Selected" = "Approuver la sélection";
+"Approve" = "Approuver";
+"Saves the selected cards that are ready, in one go. Cards already in Contacts stay here until you review them." = "Enregistre d'un coup les fiches sélectionnées qui sont prêtes. Celles dont la personne est déjà dans Contacts restent ici jusqu'à ce que vous les revoyiez.";
+"Saves every ready card whose person is not already in Contacts, in one go. Cards already in Contacts stay here until you review them." = "Enregistre d'un coup toutes les fiches prêtes dont la personne n'est pas déjà dans Contacts. Celles qui y sont déjà restent ici jusqu'à ce que vous les revoyiez.";
+"No card is ready to approve" = "Aucune fiche prête à approuver";
+"Every ready card needs a review in Recto" = "Toutes les fiches prêtes sont à revoir dans Recto";
+"1 card to review in Recto" = "1 fiche à revoir dans Recto";
+"%lld cards to review in Recto" = "%lld fiches à revoir dans Recto";
+"Not saved: %@" = "Non enregistrées : %@";
 
 /* Partage d'une fiche */
 "Share…" = "Partager…";

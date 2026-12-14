@@ -60,7 +60,13 @@ struct DuplicateBanner: View {
                 }
                 .buttonStyle(.borderless)
             }
-            Picker("", selection: $card.saveMode) {
+            Picker("", selection: Binding(
+                get: { card.saveMode },
+                set: { mode in
+                    card.saveMode = mode
+                    card.recordDuplicateDecision()
+                }
+            )) {
                 Text(L10n.t("Update existing card")).tag(SaveMode.update)
                 Text(L10n.t("Create a new card")).tag(SaveMode.create)
             }
@@ -136,6 +142,7 @@ struct ChangesSection: View {
                 case .entry(let id):
                     if include { card.excludedEntries.remove(id) } else { card.excludedEntries.insert(id) }
                 }
+                card.recordDuplicateDecision()
             }
         )
     }
@@ -299,6 +306,7 @@ private struct EntryMergeChoice: View {
                     ForEach(change.existing) { value in
                         Button("\(value.title) · \(value.text)") {
                             card.mergeChoices[entryID] = .replace(value.id)
+                            card.recordDuplicateDecision()
                         }
                     }
                 } label: {
@@ -323,6 +331,7 @@ private struct EntryMergeChoice: View {
                 card.mergeChoices[entryID] = replace
                     ? .replace(change.defaultReplacement ?? change.existing[0].id)
                     : .add
+                card.recordDuplicateDecision()
             }
         )
     }

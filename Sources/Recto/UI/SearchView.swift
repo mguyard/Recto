@@ -13,6 +13,8 @@ struct SearchActions {
     /// Réglages › À propos (annonce d'une nouvelle version).
     var openAbout: () -> Void
     var reopenCard: (UUID) -> Void
+    /// Fenêtre des fiches en attente (« Tout afficher »).
+    var showPendingCards: () -> Void
     var close: () -> Void
 }
 
@@ -22,7 +24,7 @@ struct SearchView: View {
     let actions: SearchActions
     @ObservedObject var contacts = ContactsService.shared
     @State private var menu: PanelMenu?
-    private let background = BackgroundCards.shared
+    private let pending = PendingCards.shared
     private let history = SaveHistory.shared
     private let updates = UpdateChecker.shared
     /// Repère du panneau, pour placer le menu « … » sous son bouton.
@@ -43,8 +45,8 @@ struct SearchView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 12)
 
-            if !background.sessions.isEmpty {
-                BackgroundSection(sessions: background.sessions, reopen: actions.reopenCard)
+            if !pending.waiting.isEmpty {
+                PendingSection(summaries: pending.waiting, reopen: actions.reopenCard, showAll: actions.showPendingCards)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 10)
             }
@@ -305,92 +307,6 @@ private struct LastSaveRow: View {
         }
         .padding(8)
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
-/// Fiches mises en arrière-plan : état de l'analyse, clic pour rouvrir.
-private struct BackgroundSection: View {
-    let sessions: [CaptureSession]
-    let reopen: (UUID) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(L10n.t("In the background"))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 2)
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(sessions) { session in
-                        BackgroundRow(session: session) { reopen(session.id) }
-                    }
-                }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: 150)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(6)
-        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-}
-
-private struct BackgroundRow: View {
-    let session: CaptureSession
-    let open: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            statusIcon
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(session.title).font(.callout.weight(.medium)).lineLimit(1)
-                Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 4)
-            if case .failed = session.aiState {
-                ActionIcon(symbol: "arrow.clockwise", help: L10n.t("Try Again")) {
-                    AppController.shared.retryAI(session.id)
-                }
-            }
-            ActionIcon(symbol: "xmark", help: L10n.t("Discard this card")) {
-                AppController.shared.discard(session.id)
-            }
-            .opacity(hovering ? 1 : 0)
-            .allowsHitTesting(hovering)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(hovering ? Color.primary.opacity(0.06) : .clear)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture(perform: open)
-        .onHover { hovering = $0 }
-        .help(L10n.t("Open the card"))
-    }
-
-    @ViewBuilder
-    private var statusIcon: some View {
-        switch session.aiState {
-        case .running:
-            ProgressView().controlSize(.small)
-        case .failed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
-        default:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityHidden(true)
-        }
-    }
-
-    private var statusText: String {
-        switch session.aiState {
-        case .running: return L10n.t("Analyzing with Apple Intelligence…")
-        case .failed: return L10n.t("Apple Intelligence failed, local analysis kept.")
-        default: return L10n.t("Ready to review")
-        }
     }
 }
 

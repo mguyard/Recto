@@ -51,8 +51,14 @@ enum AIState: Equatable {
     case imported
 }
 
-enum SaveMode: Hashable {
+enum SaveMode: String, Hashable {
     case create, update
+}
+
+/// Doublon tranché : la fiche Contacts concernée et son empreinte au moment du choix.
+struct DuplicateDecision: Equatable {
+    let contactID: String
+    let fingerprint: String
 }
 
 enum LogoState: Equatable {
@@ -63,8 +69,13 @@ enum LogoState: Equatable {
 @MainActor
 @Observable
 final class CardModel: Identifiable {
-    let id = UUID()
+    let id: UUID
     let draft = ContactDraft()
+
+    /// `id` fourni pour une fiche relue depuis la file d'attente.
+    init(id: UUID = UUID()) {
+        self.id = id
+    }
 
     /// Champs modifiés à la main : l'analyse n'y touche plus.
     var edited: Set<FieldKind> = []
@@ -85,6 +96,9 @@ final class CardModel: Identifiable {
     var excludedEntries: Set<UUID> = []
     /// Ajouter ou remplacer, pour chaque nouvelle valeur multiple (choix explicites seulement).
     var mergeChoices: [UUID: MergeChoice] = [:]
+    /// Doublon tranché par l'utilisateur (mode d'enregistrement ou fusion choisis à la main).
+    /// Seule une décision explicite compte : la proposition de l'analyse n'en est pas une.
+    var duplicateDecision: DuplicateDecision?
 
     var accountID: String = ""
     var groupID: String? = nil
@@ -116,6 +130,16 @@ final class CardModel: Identifiable {
 
     var savedIdentifier: String? = nil
 
+    /// À appeler quand l'utilisateur choisit le sort du doublon : mettre à jour ou créer,
+    /// valeurs à fusionner. L'empreinte de la fiche existante permet de voir plus tard
+    /// si elle a changé depuis cette décision.
+    func recordDuplicateDecision() {
+        guard let duplicate else { return }
+        duplicateDecision = DuplicateDecision(
+            contactID: duplicate.identifier, fingerprint: ContactFingerprint.of(duplicate.contact)
+        )
+    }
+
     func markEdited(_ kind: FieldKind) {
         edited.insert(kind)
         pending.remove(kind)
@@ -130,6 +154,11 @@ final class CardModel: Identifiable {
     }
 
     var title: String {
+        Self.title(of: draft)
+    }
+
+    /// Nom, sinon entreprise, sinon premier e-mail.
+    nonisolated static func title(of draft: ContactDraft) -> String {
         let name = draft.fullName
         if !name.isEmpty { return name }
         let org = draft.value(.organizationName)
@@ -142,10 +171,10 @@ final class CardModel: Identifiable {
 @MainActor
 @Observable
 final class CaptureSession: Identifiable {
-    let id = UUID()
+    let id: UUID
     let sourceText: String
     let origin: CaptureOrigin
-    let startedAt = Date()
+    let startedAt: Date
 
     var cards: [CardModel] = []
     var selectedID: UUID? = nil
@@ -157,9 +186,12 @@ final class CaptureSession: Identifiable {
     var didSave = false
     var errorMessage: String? = nil
 
-    init(sourceText: String, origin: CaptureOrigin) {
+    /// `id` et `startedAt` fournis pour une capture relue depuis la file d'attente.
+    init(id: UUID = UUID(), sourceText: String, origin: CaptureOrigin, startedAt: Date = Date()) {
+        self.id = id
         self.sourceText = sourceText
         self.origin = origin
+        self.startedAt = startedAt
     }
 
     var selectedCard: CardModel? {
@@ -168,7 +200,7 @@ final class CaptureSession: Identifiable {
 
     var isAnalyzing: Bool { aiState == .running }
 
-    /// Nom de la capture : liste des fiches en arrière-plan, notifications.
+    /// Nom de la capture : fiches en attente, notifications.
     var title: String {
         guard cards.count > 1 else { return selectedCard?.title ?? L10n.t("New Contact") }
         return cards.map(\.title).joined(separator: ", ")

@@ -38,6 +38,17 @@ packages:
     from: 5.0.0
 
 targets:
+  # Formats partagés des fiches en attente (Sources/RectoExchange), aussi déclarés dans Package.swift.
+  RectoExchange:
+    type: library.static
+    platform: macOS
+    sources:
+      - path: Sources/RectoExchange
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        PRODUCT_NAME: RectoExchange
+
   Recto:
     type: application
     platform: macOS
@@ -56,6 +67,7 @@ targets:
         excludes:
           - "*.md"
     dependencies:
+      - target: RectoExchange
       - package: PhoneNumberKit
     configFiles:
       Debug: Packaging/Recto.xcconfig

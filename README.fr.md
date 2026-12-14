@@ -123,7 +123,7 @@ Recto s'ouvre ensuite automatiquement au démarrage du Mac. Pour l'éviter, déc
 - Apple Intelligence affine ensuite noms, postes, services, sociétés et adresses : les champs se remplissent en direct.
 - **Garde-fou :** une valeur proposée par l'IA n'est retenue que si elle figure vraiment dans le texte. Recto n'invente rien.
 - **Plusieurs personnes** dans une même sélection (fil d'e-mails, liste de participants) : une fiche par personne, à cocher ou décocher avant l'enregistrement.
-- **Arrière-plan :** le bouton jaune d'une fiche (ou ⌘M) la masque pendant que l'analyse continue. Le panneau de la barre des menus liste les fiches masquées, et une notification prévient quand l'une d'elles est prête.
+- **Plus tard :** le bouton jaune d'une fiche (ou ⌘M) la garde pour plus tard, même si vous quittez Recto ou redémarrez le Mac ; une analyse en cours continue. Le panneau de la barre des menus montre les cinq dernières fiches en attente de validation, et une notification prévient quand l'une d'elles est prête. Au-delà de cinq, **Tout afficher** ouvre la fenêtre **Fiches en attente** : filtres, **Rejeter la sélection…**, et **Tout approuver (sans doublon)**, qui enregistre d'un coup (et annule d'un coup) toutes les fiches prêtes dont la personne n'est pas déjà dans Contacts, ou dont vous avez déjà tranché le doublon dans la fiche. Sélectionnez plusieurs fiches (⌘-clic, ⇧-clic) pour les rejeter ensemble, ou pour n'approuver qu'elles avec **Approuver la sélection** : les mêmes règles s'appliquent. Un double-clic ouvre une fiche pour la relire. Le bouton rouge d'une fiche la rejette.
 
 ### Fiche et enregistrement
 
@@ -219,6 +219,7 @@ Le bug a été trouvé et documenté par [takaaki024](https://blog.takaaki024.co
   - La recherche des mises à jour lit la liste publique des versions de Recto sur GitHub, au lancement puis au plus une fois par jour, quand vous ouvrez le menu ou les réglages. Rien n'est envoyé à part la requête elle-même. Désactivable dans **Réglages › À propos**.
 - **Pas de statistiques, pas de télémétrie.**
 - **Sobre :** au repos, Recto n'a ni minuteur ni surveillance. Ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche.
+- **Fiches en attente de validation** : elles sont gardées sur le Mac, dans le dossier de Recto (`~/Library/Application Support/com.mguyard.recto/Queue`), lisibles par votre seul compte utilisateur. Chacune est supprimée dès qu'elle est enregistrée ou rejetée.
 - **Contacts :** Recto ne lit que les champs dont il a besoin. Le champ Note n'est pas accessible (Apple le réserve aux apps disposant d'une autorisation spéciale). Depuis macOS 26, macOS refuse aussi à ces apps de modifier une fiche qui a une note, et Exchange en ajoute une à chaque fiche : Recto demande alors à l'app Contacts d'appliquer les changements. La note n'est ni lue ni modifiée.
 
 ## Dépannage

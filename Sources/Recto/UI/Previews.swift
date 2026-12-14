@@ -119,7 +119,7 @@ enum PreviewSamples {
 
     static let searchActions = SearchActions(
         analyzeSelection: {}, captureArea: {}, scanWithIPhone: {},
-        analyzeClipboard: {}, newCard: {}, openSettings: {}, openAbout: {}, reopenCard: { _ in }, close: {}
+        analyzeClipboard: {}, newCard: {}, openSettings: {}, openAbout: {}, reopenCard: { _ in }, showPendingCards: {}, close: {}
     )
 
     static func card(_ session: CaptureSession) -> some View {

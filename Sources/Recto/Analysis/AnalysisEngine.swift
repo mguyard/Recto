@@ -15,8 +15,11 @@ final class AnalysisEngine {
     private var rules: RuleResult { merge.rules }
     private var aiTask: Task<Void, Never>?
     private var timeoutTask: Task<Void, Never>?
-    /// Fin de l'analyse Apple Intelligence, réussie ou non (notification d'une fiche en arrière-plan).
+    /// Fin de l'analyse Apple Intelligence, réussie ou non (fiche en attente : écriture, notification).
     var onAIFinished: (() -> Void)?
+    /// Analyse sans fenêtre (fiche en attente) : pas de recherche de logo, qui ne serait pas
+    /// conservée ; elle est faite à l'ouverture de la fiche.
+    var isHeadless = false
 
     init(session: CaptureSession) {
         self.session = session
@@ -25,8 +28,7 @@ final class AnalysisEngine {
     // MARK: Démarrage
 
     func start() {
-        let cleaned = TextTools.cleanInvisible(session.sourceText)
-        merge = AIMerge(source: cleaned, rules: RuleExtractor().extract(from: cleaned))
+        prepareMerge()
 
         let first = makeCard()
         fillFromRules(first)
@@ -45,6 +47,47 @@ final class AnalysisEngine {
             return
         }
         runAI()
+    }
+
+    /// Texte nettoyé et analyse locale : base des garde-fous de l'IA.
+    private func prepareMerge() {
+        let cleaned = TextTools.cleanInvisible(session.sourceText)
+        merge = AIMerge(source: cleaned, rules: RuleExtractor().extract(from: cleaned))
+    }
+
+    /// Capture relue depuis la file d'attente : les fiches sont déjà remplies, pas de nouvelle
+    /// analyse. Le doublon est recherché à nouveau (Contacts a pu changer), et une analyse
+    /// interrompue par l'arrêt de Recto reprend, sans toucher aux champs corrigés à la main.
+    /// - Parameter previousDuplicates: doublon de chaque fiche lors de la mise en attente.
+    func restore(previousDuplicates: [UUID: String]) {
+        prepareMerge()
+        for card in session.cards {
+            refreshDuplicate(card, previous: previousDuplicates[card.id])
+        }
+        fetchLogos()
+        if session.aiState == .running { resumeAI() }
+    }
+
+    /// Analyse Apple Intelligence interrompue : relancée sur les fiches telles qu'elles sont.
+    private func resumeAI() {
+        guard !session.cards.isEmpty else {
+            session.aiState = .idle
+            return
+        }
+        guard settings.useAI else {
+            session.aiState = .disabled
+            return
+        }
+        if case .unavailable(let reason) = AIExtractor.availability {
+            session.aiState = .unavailable(reason)
+            return
+        }
+        runAI()
+    }
+
+    /// Logo de chaque fiche (fiche affichée à l'écran seulement).
+    func fetchLogos() {
+        session.cards.forEach(fetchLogoIfNeeded)
     }
 
     /// Sans Apple Intelligence, une liste « Nom <adresse> » donne quand même une fiche par personne.
@@ -312,8 +355,21 @@ final class AnalysisEngine {
     }
 
     func refreshDuplicate(_ card: CardModel) {
-        let previous = card.duplicate?.identifier
+        refreshDuplicate(card, previous: card.duplicate?.identifier)
+    }
+
+    /// - Parameter previous: doublon connu jusqu'ici (celui d'avant la mise en attente pour
+    ///   une fiche relue).
+    private func refreshDuplicate(_ card: CardModel, previous: String?) {
+        // Sans accès à Contacts, rien n'est vérifiable : la fiche garde ses choix.
+        guard contacts.isAuthorized else { return }
+        // Doublon connu : celui de la dernière recherche, sinon celui que l'utilisateur a tranché.
+        let previous = previous ?? card.duplicateDecision?.contactID
         card.duplicate = contacts.findDuplicate(for: card.draft)
+        // Le choix fait pour un autre contact ne vaut pas pour celui-ci.
+        if card.duplicateDecision?.contactID != card.duplicate?.identifier {
+            card.duplicateDecision = nil
+        }
         let suggested: SaveMode = card.duplicate?.suggestsUpdate(of: card.draft) == true ? .update : .create
         // La proposition suit l'analyse (le nom définitif arrive avec l'IA), sauf si
         // l'utilisateur a déjà fait son choix pour ce doublon.
@@ -324,7 +380,7 @@ final class AnalysisEngine {
     }
 
     private func fetchLogoIfNeeded(_ card: CardModel) {
-        guard settings.fetchLogos, card.logoState == .idle,
+        guard !isHeadless, settings.fetchLogos, card.logoState == .idle,
               let domain = LogoFetcher.domain(emails: card.draft.emails.map(\.value))
         else { return }
         card.logoState = .loading

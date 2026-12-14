@@ -9,9 +9,19 @@ import UniformTypeIdentifiers
 final class AppController {
     static let shared = AppController()
 
-    private let settings = AppSettings.shared
-    private let contacts = ContactsService.shared
-    private var sessionWindows: [UUID: SessionWindowController] = [:]
+    let settings = AppSettings.shared
+    let contacts = ContactsService.shared
+    let pending = PendingCards.shared
+    /// Fiches affichées à l'écran.
+    var sessionWindows: [UUID: SessionWindowController] = [:]
+    /// Fiches en attente dont l'analyse continue sans fenêtre (AppController+Pending).
+    var parkedEngines: [UUID: AnalysisEngine] = [:]
+    /// Fenêtre des fiches en attente : n'existe que le temps qu'elle est ouverte.
+    var pendingWindow: PendingCardsWindowController?
+    /// Analyses interrompues par l'arrêt de Recto, relancées une à une au lancement.
+    var interruptedIDs: [UUID] = []
+    /// « Tout approuver » en cours (recherche des logos, enregistrement).
+    var isApproving = false
     private var settingsWindow: SettingsWindowController?
     /// Présentation : n'existe que le temps que sa fenêtre est ouverte.
     private var onboardingWindow: OnboardingWindowController?
@@ -233,67 +243,45 @@ final class AppController {
         present(session, engine: engine)
     }
 
-    /// Le même texte est déjà ouvert (à l'écran ou en arrière-plan) et pas encore enregistré :
+    /// Le même texte est déjà ouvert (à l'écran ou en attente) et pas encore enregistré :
     /// on ramène cette fiche plutôt que d'en ouvrir une seconde.
     private func reopenIfAlreadyOpen(sourceText: String) -> Bool {
         let text = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let open = sessionWindows.values.first(where: {
+        guard !text.isEmpty else { return false }
+        let open = sessionWindows.values.first {
             !$0.session.didSave && $0.session.sourceText.trimmingCharacters(in: .whitespacesAndNewlines) == text
-        }) else { return false }
-        reopen(open.session.id)
+        }
+        guard let id = open?.session.id ?? pending.matching(text: text) else { return false }
+        reopen(id)
         HUD.show(L10n.t("This card is already open"), symbol: "rectangle.on.rectangle")
         return true
     }
 
-    private func present(_ session: CaptureSession, engine: AnalysisEngine) {
-        let controller = SessionWindowController(session: session, engine: engine) { [weak self] id in
-            self?.sessionWindows[id] = nil
-            BackgroundCards.shared.remove(id)
-            CardNotifications.shared.remove(for: id)
-            self?.releaseResourcesIfIdle()
+    func present(_ session: CaptureSession, engine: AnalysisEngine) {
+        let controller = SessionWindowController(session: session, engine: engine) { [weak self] id, reason in
+            self?.sessionWindowClosed(id, reason: reason)
         }
-        engine.onAIFinished = { [weak session] in
-            guard let session, BackgroundCards.shared.contains(session.id) else { return }
-            CardNotifications.shared.notifyFinished(session)
-        }
+        // Fiche à l'écran : ni notification de fin d'analyse, ni écriture dans la file.
+        engine.onAIFinished = nil
         sessionWindows[session.id] = controller
+        if pending.contains(session.id) { pending.markOpen(session.id) }
         controller.show(cascadeIndex: sessionWindows.count - 1)
         if !contacts.isAuthorized && contacts.status == .notDetermined {
             Task { await contacts.requestAccess() }
         }
     }
 
-    // MARK: Arrière-plan
-
-    /// Masque la fiche ; l'analyse continue et la fiche reste dans le panneau de la barre des menus.
-    func sendToBackground(_ session: CaptureSession) {
-        guard let controller = sessionWindows[session.id] else { return }
-        BackgroundCards.shared.add(session)
-        CardNotifications.shared.requestAuthorization()
-        controller.hide()
-        HUD.show(
-            session.isAnalyzing ? L10n.t("Analysis continues in the background") : L10n.t("Card kept in the menu bar"),
-            symbol: "menubar.arrow.up.rectangle"
-        )
-    }
-
-    func reopen(_ id: UUID) {
-        guard let controller = sessionWindows[id] else { return }
-        BackgroundCards.shared.remove(id)
-        CardNotifications.shared.remove(for: id)
-        controller.reveal()
-    }
-
-    /// Abandonne une fiche en arrière-plan, comme « Annuler » dans sa fenêtre.
-    func discard(_ id: UUID) {
-        sessionWindows[id]?.close()
-    }
-
-    func retryAI(_ id: UUID) {
-        sessionWindows[id]?.engine.retryAI()
-    }
-
     // MARK: Enregistrement
+
+    /// Ce que donne l'enregistrement d'une ou plusieurs captures.
+    struct SaveOutcome {
+        /// Identifiants Contacts des fiches enregistrées.
+        var saved: [String] = []
+        var failures: [String] = []
+        var undoEntries: [SaveRecord.Entry] = []
+        /// Valeurs que Contacts n'accepte pas (messageries inconnues…).
+        var skipped: [String] = []
+    }
 
     func save(_ session: CaptureSession, openAfter: Bool) {
         guard contacts.isAuthorized else {
@@ -308,14 +296,38 @@ final class AppController {
         }
         session.isSaving = true
         session.errorMessage = nil
+        var outcome = SaveOutcome()
+        saveCards(of: session, into: &outcome)
+        session.isSaving = false
+        // Le dernier enregistrement remplace le précédent : seul lui reste annulable.
+        if !outcome.undoEntries.isEmpty { SaveHistory.shared.record(SaveRecord(entries: outcome.undoEntries)) }
+
+        if outcome.failures.isEmpty {
+            session.didSave = true
+            // Fiche de la file : retirée tout de suite, sans attendre la fermeture de la fenêtre.
+            pending.remove(session.id)
+            if openAfter, let first = outcome.saved.first { contacts.openInContacts(first) }
+            var message = outcome.saved.count > 1 ? L10n.f("%lld contacts saved", outcome.saved.count) : L10n.t("Contact saved")
+            if !outcome.skipped.isEmpty {
+                message += "\n" + L10n.f("Not supported by Contacts, not added: %@", outcome.skipped.joined(separator: ", "))
+            }
+            let undo = outcome.undoEntries.isEmpty ? nil : HUD.Action(title: L10n.t("Undo")) { [weak self] in self?.undoLastSave() }
+            HUD.show(message, symbol: "checkmark.circle.fill", duration: outcome.skipped.isEmpty ? (undo == nil ? 1.8 : 6) : 8, action: undo)
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                sessionWindows[session.id]?.close()
+            }
+        } else {
+            session.errorMessage = outcome.failures.joined(separator: "\n")
+        }
+    }
+
+    /// Enregistre dans Contacts les fiches incluses d'une capture.
+    func saveCards(of session: CaptureSession, into outcome: inout SaveOutcome) {
         let originLabel: String? = settings.addOriginDate
             ? (session.origin.sourceName.map { L10n.f("Added from %@", $0) } ?? L10n.t("Added with Recto"))
             : nil
 
-        var saved: [String] = []
-        var failures: [String] = []
-        var undoEntries: [SaveRecord.Entry] = []
-        var skipped: [String] = []
         for card in session.includedCards {
             // Numéros saisis à la main : même mise en forme que ceux de l'analyse.
             for index in card.draft.phones.indices where card.draft.phones[index].original == nil {
@@ -346,37 +358,17 @@ final class AppController {
             do {
                 let result = try contacts.save(card.draft, to: target, options: options)
                 let id = result.identifier
-                skipped += result.skipped.filter { !$0.isEmpty }
+                outcome.skipped += result.skipped.filter { !$0.isEmpty }
                 card.savedIdentifier = id
-                saved.append(id)
+                outcome.saved.append(id)
                 settings.rememberContact(id)
                 // Sans état « avant » d'une fiche mise à jour, l'annulation la supprimerait : pas d'annulation.
                 if let after = contacts.snapshot(id), updatedID == nil || before != nil {
-                    undoEntries.append(SaveRecord.Entry(identifier: id, name: card.title, before: before, after: after))
+                    outcome.undoEntries.append(SaveRecord.Entry(identifier: id, name: card.title, before: before, after: after))
                 }
             } catch {
-                failures.append("\(card.title) : \(error.localizedDescription)")
+                outcome.failures.append("\(card.title) : \(error.localizedDescription)")
             }
-        }
-        session.isSaving = false
-        // Le dernier enregistrement remplace le précédent : seul lui reste annulable.
-        if !undoEntries.isEmpty { SaveHistory.shared.record(SaveRecord(entries: undoEntries)) }
-
-        if failures.isEmpty {
-            session.didSave = true
-            if openAfter, let first = saved.first { contacts.openInContacts(first) }
-            var message = saved.count > 1 ? L10n.f("%lld contacts saved", saved.count) : L10n.t("Contact saved")
-            if !skipped.isEmpty {
-                message += "\n" + L10n.f("Not supported by Contacts, not added: %@", skipped.joined(separator: ", "))
-            }
-            let undo = undoEntries.isEmpty ? nil : HUD.Action(title: L10n.t("Undo")) { [weak self] in self?.undoLastSave() }
-            HUD.show(message, symbol: "checkmark.circle.fill", duration: skipped.isEmpty ? (undo == nil ? 1.8 : 6) : 8, action: undo)
-            Task {
-                try? await Task.sleep(for: .milliseconds(450))
-                sessionWindows[session.id]?.close()
-            }
-        } else {
-            session.errorMessage = failures.joined(separator: "\n")
         }
     }
 
@@ -439,9 +431,9 @@ final class AppController {
         onboardingWindow?.show()
     }
 
-    /// Plus aucune fiche ouverte : on libère ce qui n'a servi qu'à l'analyse.
-    private func releaseResourcesIfIdle() {
-        guard sessionWindows.isEmpty else { return }
+    /// Plus aucune fiche ouverte ni analysée : on libère ce qui n'a servi qu'à l'analyse.
+    func releaseResourcesIfIdle() {
+        guard sessionWindows.isEmpty, parkedEngines.isEmpty else { return }
         PhoneNormalizer.shared.releaseResources()
         Task { await LogoFetcher.shared.releaseResources() }
     }

@@ -82,6 +82,7 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSDraggingDestinat
             openSettings: { [weak self] in self?.runFromPopover { _ in AppController.shared.openSettings() } },
             openAbout: { [weak self] in self?.runFromPopover { _ in AppController.shared.openSettings(tab: .about) } },
             reopenCard: { [weak self] id in self?.runFromPopover { _ in AppController.shared.reopen(id) } },
+            showPendingCards: { [weak self] in self?.runFromPopover { _ in AppController.shared.openPendingCards() } },
             close: { [weak self] in self?.popover.performClose(nil) }
         )))
         // Taille du panneau donnée par SwiftUI avant l'affichage : sinon le popover

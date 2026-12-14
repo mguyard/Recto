@@ -23,15 +23,24 @@ final class CardPanel: NSPanel {
 
 @MainActor
 final class SessionWindowController: NSObject, NSWindowDelegate {
+    /// Pourquoi la fenêtre se ferme.
+    enum CloseReason {
+        /// Mise en attente (bouton jaune, ⌘M) : la fiche reste dans la file.
+        case parked
+        /// Enregistrée, annulée ou fermée (bouton rouge, ⌘W) : elle quitte la file.
+        case closed
+    }
+
     let session: CaptureSession
     let engine: AnalysisEngine
     private let panel: CardPanel
-    private let onClose: (UUID) -> Void
+    private let onClose: (UUID, CloseReason) -> Void
+    private var isParking = false
     private var clipboardTimer: Timer?
     private var lastChangeCount = NSPasteboard.general.changeCount
     private var dismissedLinks = Set<String>()
 
-    init(session: CaptureSession, engine: AnalysisEngine, onClose: @escaping (UUID) -> Void) {
+    init(session: CaptureSession, engine: AnalysisEngine, onClose: @escaping (UUID, CloseReason) -> Void) {
         self.session = session
         self.engine = engine
         self.onClose = onClose
@@ -50,12 +59,12 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
         panel.level = .floating
         panel.minSize = NSSize(width: 420, height: 520)
         panel.standardWindowButton(.zoomButton)?.isHidden = true
-        // Bouton jaune et ⌘M : la fiche passe en arrière-plan (l'app n'a pas de Dock où réduire).
+        // Bouton jaune et ⌘M : la fiche est mise en attente (l'app n'a pas de Dock où réduire).
         panel.onMiniaturize = { [weak self] in
             guard let self, !self.session.didSave else { return }
             AppController.shared.sendToBackground(self.session)
         }
-        panel.standardWindowButton(.miniaturizeButton)?.toolTip = L10n.t("Hides this window while the analysis continues. Find the card in the menu bar panel; a notification tells you when it is ready.")
+        panel.standardWindowButton(.miniaturizeButton)?.toolTip = L10n.t("Keeps this card for later, even if Recto quits. Find it in the menu bar panel; a notification tells you when its analysis is done.")
         panel.delegate = self
         panel.title = L10n.t("New Contact")
 
@@ -90,27 +99,23 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
         panel.close()
     }
 
-    /// Mise en arrière-plan : la fenêtre est masquée sans être fermée, l'analyse continue.
-    /// La surveillance du presse-papiers (lien LinkedIn) s'arrête : elle ne sert qu'à l'écran.
-    func hide() {
-        clipboardTimer?.invalidate()
-        clipboardTimer = nil
-        panel.orderOut(nil)
-        AppController.shared.windowDidClose()
+    /// Mise en attente : la fenêtre est fermée et libérée, la fiche reste dans la file.
+    /// Une analyse en cours n'est pas interrompue : elle continue sans fenêtre.
+    func park() {
+        isParking = true
+        panel.close()
     }
 
-    /// Retour de l'arrière-plan, à la même place.
+    /// Fiche déjà ouverte : ramenée devant.
     func reveal() {
-        lastChangeCount = NSPasteboard.general.changeCount
-        if clipboardTimer == nil { startClipboardWatch() }
         AppController.shared.bringToFront(panel)
     }
 
     func windowWillClose(_ notification: Notification) {
-        engine.cancel()
+        if !isParking { engine.cancel() }
         clipboardTimer?.invalidate()
         clipboardTimer = nil
-        onClose(session.id)
+        onClose(session.id, isParking ? .parked : .closed)
         AppController.shared.windowDidClose()
     }
 

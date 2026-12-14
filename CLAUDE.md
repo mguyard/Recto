@@ -28,7 +28,7 @@ Une modification visible par l'utilisateur (fonction, réglage, raccourci, autor
 |---|---|
 | Concurrence stricte Swift 6, `Sendable`, `throws` typés | Mode Swift 6 (`swiftLanguageMode(.v6)`, `SWIFT_VERSION: 6.0`) : la concurrence est vérifiée à la compilation. L'app vit sur le fil principal : classes d'interface et singletons en `@MainActor`, rappels système (Carbon, AppKit) relayés vers le fil principal. Pas d'acteurs ni de `throws` typés ajoutés sans besoin. PhoneNumberKit garde son propre mode. |
 | SwiftFormat / SwiftLint, hooks de formatage | Aucun outil configuré. Suivre le style du fichier modifié ; ne jamais reformater un fichier entier. |
-| TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `AIMerge`, `ContactCode`, `ContactsAppScript`, `AppVersion`, `PhoneNormalizer`, `CountryResolver`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
+| TDD, 80 % de couverture, tests E2E | Swift Testing via SwiftPM (`swift test`, `Tests/RectoTests/`), limité à la logique pure de l'analyse (`TextTools`, `RuleExtractor`, `AIMerge`, `ContactCode`, `ContactsAppScript`, `AppVersion`, `PhoneNormalizer`, `CountryResolver`) et de la file des fiches en attente (`PendingStore`, `PendingCaptureConversion`, `PendingCards`, `ApprovalCheck`, `ContactFingerprint`). Pas d'objectif de couverture, pas de tests d'interface ni de tests touchant Contacts : ceux-là se vérifient à la main dans l'app. Une correction de bug dans l'analyse ajoute un test qui le reproduit. |
 | Signaler les `print()` | Les deux `print` d'`AIExtractor.swift` sont des mesures sous `#if DEBUG`. Rien n'est journalisé en Release. |
 | Immutabilité partout, `struct` par défaut | AppKit et SwiftUI imposent des contrôleurs `final class` à état mutable (`AppController.shared`, `AppSettings.shared`, fenêtres). Les modèles (`ContactDraft`…) restent des `struct`. |
 | Repository, enveloppe d'API, SQL, XSS, CSRF, rate limiting | Hors sujet : ni serveur, ni base de données. Les données vivent dans Contacts (framework `Contacts`). |
@@ -44,7 +44,9 @@ Sources/Recto/
 │   ├── AppDelegate.swift       # lancement, premier démarrage, ouverture de fichiers, service « createContact »
 │   ├── AppController.swift     # point central : captures, fiches, fenêtres, réglages
 │   ├── AppSettings.swift       # réglages (UserDefaults) et raccourcis par défaut
-│   ├── BackgroundCards.swift   # fiches masquées dont l'analyse continue
+│   ├── PendingCards.swift      # file des fiches en attente (bouton jaune, ⌘M) : fichiers sur le disque, résumés en mémoire
+│   ├── AppController+Pending.swift # mise en attente, réouverture, rejet, reprise au lancement, approbation en lot
+│   ├── CardNotifications.swift # notification de fin d'analyse d'une fiche en attente
 │   ├── ShortcutIntents.swift   # actions de l'app Raccourcis (AppIntents)
 │   ├── UpdateChecker.swift     # nouvelles versions (GitHub), AppVersion (comparaison, testée)
 │   └── L10n.swift              # traductions : L10n.t / L10n.f
@@ -58,10 +60,11 @@ Sources/Recto/
 │   ├── CountryResolver.swift   # pays ↔ codes ISO, drapeaux, domaines nationaux
 │   └── ContactCode.swift       # codes QR de contact : vCard, MeCard, liens
 ├── Capture/                    # HotKeyCenter (Carbon), SelectionReader (Accessibilité), TextRecognizer (Vision : texte et codes QR)
-├── Contacts/                   # ContactsService (comptes, groupes, doublons, annulation), ContactsAppBridge (mise à jour par l'app Contacts), SaveHistory (dernier enregistrement), MergePlanner (fusion), LogoFetcher
-├── Model/                      # ContactDraft (brouillon de fiche), FieldKind, Labels, CaptureSession
-└── UI/                         # CardWindowView (fiche) + CardMergeViews, CardFooterBar ; SearchView + ContactSearchModel, PanelMenu ; SettingsView (barre latérale) + SettingsPanes, StatusItemController, HUD, Previews…
+├── Contacts/                   # ContactsService (comptes, groupes, doublons, annulation), ContactsAppBridge (mise à jour par l'app Contacts), SaveHistory (dernier enregistrement), MergePlanner (fusion), LogoFetcher, ApprovalCheck et ContactFingerprint (approbation en lot)
+├── Model/                      # ContactDraft (brouillon de fiche), FieldKind, Labels, CaptureSession, PendingCaptureConversion (fiche ↔ fichier de la file)
+└── UI/                         # CardWindowView (fiche) + CardMergeViews, CardFooterBar ; SearchView + ContactSearchModel, PanelMenu, PendingSection ; PendingCardsWindow ; SettingsView (barre latérale) + SettingsPanes, StatusItemController, HUD, Previews…
     └── Onboarding/             # présentation du premier lancement : OnboardingWindow (état, fenêtre), Pages, Demos, Style
+Sources/RectoExchange/          # format des fichiers de la file (PendingCapture, PendingStore) : Foundation seule, partagé avec le futur serveur MCP
 Tests/RectoTests/               # Swift Testing, @testable import Recto (SwiftPM uniquement, pas dans project.yml)
 └── Signatures/                 # jeu de signatures fictives (un .txt chacune), attendus dans SignatureCorpusTests.swift
 ```
@@ -71,6 +74,7 @@ Dépendance unique : [PhoneNumberKit](https://github.com/PhoneNumberKit/PhoneNum
 ## Invariants
 
 - **Sobriété.** L'app tourne en permanence : rien ne tourne au repos (pas de minuteur, pas de surveillance, pas d'observation du presse-papiers, pas de réseau). Ce qui sert à une analyse (modèle IA, métadonnées PhoneNumberKit, détecteurs, liste de contacts de la recherche) est créé à la demande et libéré à la fermeture de la fiche. Seule exception, bornée : tant qu'une fiche est ouverte, `SessionWindowController` (`WindowControllers.swift`) vérifie le presse-papiers toutes les 0,8 s pour proposer un lien LinkedIn copié ; le minuteur s'arrête à la fermeture de la fiche. Tout nouveau minuteur doit suivre ce modèle. La présentation (`UI/Onboarding`) n'est créée qu'au premier lancement ou depuis Réglages › Général, et libérée à la fermeture de sa fenêtre, fond animé compris (`AppController.openOnboarding`).
+- **Fiches en attente.** Le bouton jaune (⌘M) écrit la fiche dans un fichier (`PendingCards`, `Application Support/<identifiant>/Queue/cards`, `0600`) et libère sa fenêtre ; seul un résumé (titre, état) reste en mémoire. Une fiche dont l'analyse IA n'est pas finie garde son moteur (`parkedEngines`) jusqu'à la fin, puis il est libéré. La fiche n'est relue qu'à l'ouverture ou à l'approbation, et son fichier est supprimé à l'enregistrement ou au rejet (bouton rouge, ⌘W, Annuler). Le format (`RectoExchange`) est versionné : un fichier d'une version inconnue est ignoré, jamais supprimé.
 - **L'IA n'invente rien.** Toute valeur proposée par le modèle passe par `TextTools.isGrounded` contre le texte source avant d'être retenue.
 - **Tout reste sur le Mac.** Deux accès réseau seulement :
   - `LogoFetcher` : option désactivée par défaut, session éphémère, HTTPS, uniquement le site de l'entreprise (domaine de l'e-mail, ou le site vers lequel il redirige ; les icônes hébergées sur un autre domaine sont ignorées), jamais un service tiers, domaines personnels ignorés.

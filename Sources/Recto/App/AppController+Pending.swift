@@ -272,6 +272,8 @@ extension AppController {
         let cards = session.includedCards
         guard !cards.isEmpty else { return false }
         return cards.allSatisfy { card in
+            // Préparée avec la fiche réunie : « Tout approuver » ne l'appliquerait pas.
+            guard !card.usesCombinedChoices else { return false }
             card.duplicate = contacts.findDuplicate(for: card.draft)
             let verdict = ApprovalCheck.verdict(
                 currentDuplicateID: card.duplicate?.identifier,

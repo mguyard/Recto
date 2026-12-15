@@ -175,6 +175,18 @@ struct ContactsPane: View {
                     .labelsHidden().fixedSize()
                 }
             }
+            PaneSection(title: L10n.t("Duplicates in other accounts"))
+            GlassGroup {
+                OnboardingRow(tile: rowTile("trash.fill", TilePalette.orange),
+                              title: L10n.t("Cards of the same person in other accounts"),
+                              detail: L10n.t("When you save a person who also has a card in another account (iCloud, Google…), Recto can delete those other cards and keep only one. What you check in the combined card is carried over first; notes can't be. Never for the assistant's cards or Approve All."),
+                              divider: false) {
+                    Picker("", selection: $settings.duplicateCleanup) {
+                        ForEach(DuplicateCleanup.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
+            }
             PaneSection(title: L10n.t("Default group per account"))
             GlassGroup {
                 ForEach(contacts.accounts) { account in

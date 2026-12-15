@@ -11,6 +11,9 @@ struct SaveRecord {
         /// Fiche juste après l'enregistrement : si elle a changé depuis dans Contacts,
         /// l'annulation n'y touche pas (elle effacerait ces modifications).
         let after: CNContact
+        /// Autre fiche de la personne supprimée par le nettoyage des doublons : son compte.
+        /// L'annulation la recrée là, d'après `before`.
+        var deletedFromAccount: String? = nil
     }
 
     let entries: [Entry]
@@ -43,7 +46,10 @@ final class SaveHistory {
     /// plus rien à annuler. Vérifié à l'ouverture du panneau, car macOS ne signale pas à Recto
     /// les suppressions faites dans une autre app.
     func dropIfDeleted() {
-        guard let last, !last.entries.contains(where: { ContactsService.shared.snapshot($0.identifier) != nil }) else { return }
+        // Une fiche supprimée par le nettoyage n'existe plus, normalement : elle ne compte pas.
+        guard let last, !last.entries.contains(where: {
+            $0.deletedFromAccount == nil && ContactsService.shared.snapshot($0.identifier) != nil
+        }) else { return }
         self.last = nil
     }
 }

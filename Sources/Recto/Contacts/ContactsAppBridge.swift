@@ -50,6 +50,25 @@ enum ContactsAppBridge {
         return script.skipped
     }
 
+    /// Supprime une fiche que macOS refuse de supprimer (fiche avec une note).
+    static func delete(identifier: String) throws {
+        let wasRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: contactsBundleID).isEmpty
+        var lines = ["tell application \"Contacts\"",
+                     "\tdelete person id \(ContactsAppScript.quoted(identifier))",
+                     "\tsave"]
+        if !wasRunning { lines.append("\tquit") }
+        lines.append("end tell")
+        var errorInfo: NSDictionary?
+        if NSAppleScript(source: lines.joined(separator: "\n"))?.executeAndReturnError(&errorInfo) == nil {
+            let number = errorInfo?[NSAppleScript.errorNumber] as? Int ?? 0
+            if number == notAuthorized {
+                throw Failure(errorDescription: L10n.t("Recto isn't allowed to control Contacts. Allow it in System Settings › Privacy & Security › Automation."))
+            }
+            let message = errorInfo?[NSAppleScript.errorMessage] as? String ?? String(number)
+            throw Failure(errorDescription: L10n.f("Contacts couldn't delete the card: %@", message))
+        }
+    }
+
     /// L'app Contacts lit l'image depuis un fichier : copie TIFF temporaire.
     private static func tiffFile(from data: Data) throws -> URL {
         guard let tiff = NSImage(data: data)?.tiffRepresentation else {

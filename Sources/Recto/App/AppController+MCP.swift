@@ -235,6 +235,8 @@ extension AppController {
         // Seule cette personne est enregistrée ; les autres de la capture restent en attente.
         for other in session.cards { other.included = other.id == cardID }
         guard card.draft.isSavable else { return outcome("failed", message: "The card has no name, company, email or phone number.") }
+        // Préparée avec la fiche réunie (nettoyage des doublons) : seule la fenêtre de la fiche l'applique.
+        guard !card.usesCombinedChoices else { return outcome("needs_review_in_recto", reason: "open_in_recto") }
         card.duplicate = contacts.findDuplicate(for: card.draft)
         let verdict = ApprovalCheck.verdict(
             currentDuplicateID: card.duplicate?.identifier,

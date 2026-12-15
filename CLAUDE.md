@@ -65,7 +65,7 @@ Sources/Recto/
 ├── Contacts/                   # ContactsService (comptes, groupes, doublons, annulation), ContactsAppBridge (mise à jour par l'app Contacts), SaveHistory (dernier enregistrement), MergePlanner (fusion), LogoFetcher, ApprovalCheck et ContactFingerprint (approbation en lot), LinkedCards (fiches liées d'une personne dans plusieurs comptes : celle à mettre à jour), UnifiedCard (fiche réunie du nettoyage des doublons)
 ├── Model/                      # ContactDraft (brouillon de fiche), FieldKind, Labels, CaptureSession, PendingCaptureConversion (fiche ↔ fichier de la file)
 └── UI/                         # CardWindowView (fiche) + CardMergeViews, UnifiedSection (fiche réunie), CardFooterBar ; SearchView + ContactSearchModel, PanelMenu, PendingSection ; PendingCardsWindow ; SettingsView (barre latérale) + SettingsPanes, SettingsMCPPane, StatusItemController, HUD, Previews…
-    └── Onboarding/             # présentation du premier lancement : OnboardingWindow (état, fenêtre), Pages, Demos, Style
+    └── Onboarding/             # présentation du premier lancement : OnboardingWindow (état, fenêtre), Pages, Assistant (page du serveur MCP), Demos, Style
 Sources/RectoExchange/          # fichiers de la file, partagés par Recto et recto-mcp (Foundation seule) : PendingCapture, PendingStore, QueueFiles (inbox, demandes, résultats, traces), MCPQueueClient (logique des outils MCP)
 Sources/RectoMCP/main.swift     # recto-mcp : serveur MCP en stdio (SDK officiel), rangé dans Recto.app/Contents/MacOS
 Tests/RectoTests/               # Swift Testing, @testable import Recto (SwiftPM uniquement, pas dans project.yml)

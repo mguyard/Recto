@@ -216,6 +216,21 @@
 "Add date" = "Add date";
 "Set birthday" = "Set birthday";
 "Add Field" = "Add Field";
+"Demo" = "Demo";
+"Your assistant sends, you approve" = "Your assistant sends, you approve";
+"Claude, Codex or another assistant on this Mac can send signatures to Recto. They wait for you in Recto's menu: nothing is saved without you." = "Claude, Codex or another assistant on this Mac can send signatures to Recto. They wait for you in Recto's menu: nothing is saved without you.";
+"Turn on the MCP server" = "Turn on the MCP server";
+"Off by default. No port is opened: the assistant talks to Recto on this Mac." = "Off by default. No port is opened: the assistant talks to Recto on this Mac.";
+"Approve automatically" = "Approve automatically";
+"New people only: a duplicate always waits for your review." = "New people only: a duplicate always waits for your review.";
+"The configuration to copy into your assistant (Claude Desktop, Claude Code, Codex, Cursor…) is in Settings › MCP, with a button to copy it." = "The configuration to copy into your assistant (Claude Desktop, Claude Code, Codex, Cursor…) is in Settings › MCP, with a button to copy it.";
+"Open MCP Settings" = "Open MCP Settings";
+"Your assistant" = "Your assistant";
+"I found 3 signatures in today's emails. I'm sending them to Recto for you to approve." = "I found 3 signatures in today's emails. I'm sending them to Recto for you to approve.";
+"Waiting for review" = "Waiting for review";
+"Ready to review" = "Ready to review";
+"Analyzing…" = "Analyzing…";
+"Sent by the assistant" = "Sent by the assistant";
 "Job title and company are less reliable without Apple Intelligence" = "Job title and company are less reliable without Apple Intelligence";
 "email" = "email";
 "work" = "work";
@@ -223,7 +238,6 @@
 "Local rules" = "Local rules";
 "Apple Intelligence" = "Apple Intelligence";
 "Apple Intelligence off" = "Apple Intelligence off";
-"Ready to review" = "Ready to review";
 "Selection" = "Selection";
 "Screen" = "Screen";
 "New" = "New";
@@ -249,7 +263,6 @@
 "Without a logo: initials, as in Contacts." = "Without a logo: initials, as in Contacts.";
 "Sample signature" = "Sample signature";
 "Replay" = "Replay";
-"Demo" = "Demo";
 "A signature becomes a contact card" = "A signature becomes a contact card";
 "Select a signature, a business card or a list of attendees: Recto fills in the card. You review it, then save." = "Select a signature, a business card or a list of attendees: Recto fills in the card. You review it, then save.";
 "Everything stays on this Mac" = "Everything stays on this Mac";
@@ -273,6 +286,7 @@
 "Drop text, an image or a vCard on the menu bar icon" = "Drop text, an image or a vCard on the menu bar icon";
 "Right-click a selection › Services › Create Contact with Recto" = "Right-click a selection › Services › Create Contact with Recto";
 "Contact QR codes are read too, on screen or in an image" = "Contact QR codes are read too, on screen or in an image";
+"No time to review? The yellow button (⌘M) keeps the card for later, even if you quit Recto." = "No time to review? The yellow button (⌘M) keeps the card for later, even if you quit Recto.";
 "Live status" = "Live status";
 "%lld of %lld allowed" = "%lld of %lld allowed";
 "Four permissions, given once" = "Four permissions, given once";
@@ -309,6 +323,8 @@
 "Default account" = "Default account";
 "You can change it on each card." = "You can change it on each card.";
 "Same as Contacts" = "Same as Contacts";
+"Other accounts" = "Other accounts";
+"One card per person" = "One card per person";
 "Allow access to Contacts to choose the account and group." = "Allow access to Contacts to choose the account and group.";
 "Recto spots a duplicate by" = "Recto spots a duplicate by";
 "The same email address" = "The same email address";
@@ -359,6 +375,7 @@
 "Saving" = "Saving";
 "Phone numbers" = "Phone numbers";
 "Cleanup and extras" = "Cleanup and extras";
+"Assistant" = "Assistant";
 "All set" = "All set";
 "Get Started" = "Get Started";
 "Done" = "Done";
@@ -388,7 +405,6 @@
 "Reject %lld cards?" = "Reject %lld cards?";
 "Reject this card?" = "Reject this card?";
 "%lld waiting for review" = "%lld waiting for review";
-"Waiting for review" = "Waiting for review";
 "Show All" = "Show All";
 "Discard this card" = "Discard this card";
 "Open the card" = "Open the card";
@@ -414,9 +430,7 @@
 "Share…" = "Share…";
 "Copied" = "Copied";
 "This contact could not be shared" = "This contact could not be shared";
-"Turn on the MCP server" = "Turn on the MCP server";
 "An assistant on this Mac (Claude, Codex…) can send signatures to Recto, then save the cards you agree to. Everything stays on this Mac." = "An assistant on this Mac (Claude, Codex…) can send signatures to Recto, then save the cards you agree to. Everything stays on this Mac.";
-"Approve automatically" = "Approve automatically";
 "Cards from the assistant are saved as soon as they are analyzed. People already in Contacts always wait for your review." = "Cards from the assistant are saved as soon as they are analyzed. People already in Contacts always wait for your review.";
 "Where the assistant's contacts go" = "Where the assistant's contacts go";
 "Set up your assistant" = "Set up your assistant";
@@ -437,7 +451,7 @@
 "The new language applies after relaunching Recto." = "The new language applies after relaunching Recto.";
 "System" = "System";
 "Welcome tour" = "Welcome tour";
-"Recto's features and main settings, in eight pages." = "Recto's features and main settings, in eight pages.";
+"Recto's features and main settings, in nine pages." = "Recto's features and main settings, in nine pages.";
 "Show Again" = "Show Again";
 "Relaunch" = "Relaunch";
 "Click a shortcut, then type the new combination. You can also right-click a selection › Services › Create Contact with Recto." = "Click a shortcut, then type the new combination. You can also right-click a selection › Services › Create Contact with Recto.";

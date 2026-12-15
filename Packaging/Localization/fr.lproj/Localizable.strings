@@ -437,7 +437,6 @@
 
 /* Réglages et mises à jour */
 "Recto %@ is available" = "Recto %@ est disponible";
-"Recto's features and main settings, in eight pages." = "Les fonctions et les principaux réglages de Recto, en huit pages.";
 "Click a shortcut, then type the new combination. You can also right-click a selection › Services › Create Contact with Recto." = "Cliquez sur un raccourci, puis tapez la nouvelle combinaison. Vous pouvez aussi faire un clic droit sur une sélection › Services › Créer un contact avec Recto.";
 "Version %@" = "Version %@";
 "Check for updates automatically" = "Rechercher automatiquement les mises à jour";
@@ -522,3 +521,20 @@
 "%@: other cards kept, Contacts couldn't write every value" = "%@ : autres fiches gardées, Contacts n'a pas pu écrire toutes les valeurs";
 "Keep" = "Garder";
 "Ask" = "Demander";
+
+/* Présentation : page Assistant */
+"Assistant" = "Assistant";
+"Your assistant sends, you approve" = "Votre assistant envoie, vous validez";
+"Claude, Codex or another assistant on this Mac can send signatures to Recto. They wait for you in Recto's menu: nothing is saved without you." = "Claude, Codex ou un autre assistant de ce Mac peut envoyer des signatures à Recto. Elles vous attendent dans le menu de Recto : rien n'est enregistré sans vous.";
+"Off by default. No port is opened: the assistant talks to Recto on this Mac." = "Désactivé par défaut. Aucun port n'est ouvert : l'assistant parle à Recto sur ce Mac.";
+"New people only: a duplicate always waits for your review." = "Pour les nouvelles personnes seulement : un doublon attend toujours votre relecture.";
+"The configuration to copy into your assistant (Claude Desktop, Claude Code, Codex, Cursor…) is in Settings › MCP, with a button to copy it." = "La configuration à copier dans votre assistant (Claude Desktop, Claude Code, Codex, Cursor…) est dans Réglages › MCP, avec un bouton pour la copier.";
+"Open MCP Settings" = "Ouvrir les réglages MCP";
+"Your assistant" = "Votre assistant";
+"I found 3 signatures in today's emails. I'm sending them to Recto for you to approve." = "J'ai trouvé 3 signatures dans vos e-mails d'aujourd'hui. Je les envoie à Recto pour que vous les validiez.";
+"Sent by the assistant" = "Envoyée par l'assistant";
+"Analyzing…" = "Analyse en cours…";
+"No time to review? The yellow button (⌘M) keeps the card for later, even if you quit Recto." = "Pas le temps de relire ? Le bouton jaune (⌘M) garde la fiche pour plus tard, même si vous quittez Recto.";
+"Recto's features and main settings, in nine pages." = "Les fonctions et les principaux réglages de Recto, en neuf pages.";
+"Other accounts" = "Autres comptes";
+"One card per person" = "Une seule fiche par personne";

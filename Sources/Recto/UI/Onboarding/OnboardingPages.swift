@@ -1,7 +1,7 @@
 import ServiceManagement
 import SwiftUI
 
-// Les huit pages de la présentation. Chaque réglage modifié ici est enregistré aussitôt,
+// Les neuf pages de la présentation. Chaque réglage modifié ici est enregistré aussitôt,
 // comme dans la fenêtre de réglages.
 
 /// Texte et réglages à gauche, démonstration à droite. Toutes les pages ont la même taille.
@@ -142,7 +142,7 @@ struct RectoIcon: View {
 }
 
 /// Petite tuile pour les lignes de réglages.
-private func smallTile(_ symbol: String, _ colors: [Color], size: CGFloat = 30) -> AnyView {
+func smallTile(_ symbol: String, _ colors: [Color], size: CGFloat = 30) -> AnyView {
     AnyView(AppTile(symbol: symbol, colors: colors, size: size))
 }
 
@@ -231,6 +231,7 @@ struct CapturePage: View {
                 way("arrow.down.doc.fill", TilePalette.pink, L10n.t("Drop text, an image or a vCard on the menu bar icon"))
                 way("contextualmenu.and.cursorarrow", TilePalette.orange, L10n.t("Right-click a selection › Services › Create Contact with Recto"))
                 way("qrcode", TilePalette.indigo, L10n.t("Contact QR codes are read too, on screen or in an image"))
+                way("minus", TilePalette.yellow, L10n.t("No time to review? The yellow button (⌘M) keeps the card for later, even if you quit Recto."))
             }
         } right: {
             CaptureDemo(shortcut: settings.shortcut(for: .analyzeSelection)?.display ?? "⌃⌘C")
@@ -470,6 +471,15 @@ struct DestinationPage: View {
                         .fixedSize()
                     }
                     groupRow
+                    // Court : la page doit tenir dans la fenêtre de la présentation.
+                    OnboardingRow(tile: smallTile("trash.fill", TilePalette.orange), title: L10n.t("Other accounts"),
+                                  detail: L10n.t("One card per person"), divider: false) {
+                        Picker("", selection: $settings.duplicateCleanup) {
+                            ForEach(DuplicateCleanup.allCases) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    }
                 } else {
                     OnboardingRow(tile: smallTile("person.crop.rectangle.stack.fill", TilePalette.brown), title: L10n.t("Contacts"),
                                   detail: L10n.t("Allow access to Contacts to choose the account and group."), divider: false) {
@@ -499,8 +509,7 @@ struct DestinationPage: View {
             OnboardingRow(tile: smallTile("person.2.fill", TilePalette.teal), title: L10n.t("Default group"),
                           detail: account.supportsGroups
                               ? (groups.isEmpty ? L10n.t("No groups in this account. Create them in the Contacts app.") : account.name)
-                              : L10n.t("Exchange accounts don't support groups on macOS."),
-                          divider: false) {
+                              : L10n.t("Exchange accounts don't support groups on macOS.")) {
                 if account.supportsGroups && !groups.isEmpty {
                     Picker("", selection: Binding(
                         get: { settings.defaultGroups[account.id] },

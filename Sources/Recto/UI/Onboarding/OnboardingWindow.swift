@@ -12,7 +12,7 @@ import SwiftUI
 @Observable
 final class OnboardingModel {
     enum Page: Int, CaseIterable {
-        case welcome, capture, permissions, analysis, destination, phones, extras, ready
+        case welcome, capture, permissions, analysis, destination, phones, extras, assistant, ready
 
         var title: String {
             switch self {
@@ -23,6 +23,7 @@ final class OnboardingModel {
             case .destination: return L10n.t("Saving")
             case .phones: return L10n.t("Phone numbers")
             case .extras: return L10n.t("Cleanup and extras")
+            case .assistant: return L10n.t("Assistant")
             case .ready: return L10n.t("All set")
             }
         }
@@ -191,6 +192,7 @@ struct OnboardingView: View {
         case .destination: DestinationPage()
         case .phones: PhonesPage()
         case .extras: ExtrasPage()
+        case .assistant: AssistantPage()
         case .ready: ReadyPage(model: model)
         }
     }

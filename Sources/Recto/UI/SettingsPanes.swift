@@ -62,7 +62,7 @@ struct GeneralPane: View {
                 .labelsHidden().fixedSize()
             }
             OnboardingRow(tile: rowTile("play.rectangle.fill", TilePalette.indigo), title: L10n.t("Welcome tour"),
-                          detail: L10n.t("Recto's features and main settings, in eight pages."), divider: false) {
+                          detail: L10n.t("Recto's features and main settings, in nine pages."), divider: false) {
                 Button(L10n.t("Show Again")) { AppController.shared.openOnboarding() }.buttonStyle(.glass)
             }
         }

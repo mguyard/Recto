@@ -26,6 +26,7 @@ enum TilePalette {
     static let gray = [Color(rgb: 0xA8B0BF), Color(rgb: 0x6B7385)]
     static let brown = [Color(rgb: 0xD9A066), Color(rgb: 0xA8642C)]
     static let indigo = [Color(rgb: 0x5B8CFF), Color(rgb: 0x8B5CF6)]
+    static let yellow = [Color(rgb: 0xFFD84D), Color(rgb: 0xF2A900)]
 }
 
 /// Carré arrondi en dégradé avec un symbole blanc, comme les icônes des Réglages Système.

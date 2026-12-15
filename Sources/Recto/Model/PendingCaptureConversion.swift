@@ -167,6 +167,9 @@ extension PendingCapture.Card {
             accountID: card.accountID,
             groupID: card.groupID,
             updateAccountID: card.updateAccountID,
+            movesPerson: card.movesPerson ? true : nil,
+            unifiedPicked: card.unifiedChoices.picked.isEmpty ? nil : card.unifiedChoices.picked,
+            unifiedExcluded: card.unifiedChoices.excluded.isEmpty ? nil : card.unifiedChoices.excluded.sorted(),
             useLogo: card.useLogo,
             replacePhoto: card.replacePhoto
         )
@@ -204,6 +207,8 @@ extension CaptureSession {
             card.accountID = record.accountID
             card.groupID = record.groupID
             card.updateAccountID = record.updateAccountID
+            card.movesPerson = record.movesPerson ?? false
+            card.unifiedChoices = UnifiedCard.Choices(picked: record.unifiedPicked ?? [:], excluded: Set(record.unifiedExcluded ?? []))
             card.useLogo = record.useLogo
             card.replacePhoto = record.replacePhoto
             if let identifier = record.duplicateIdentifier { previous[card.id] = identifier }

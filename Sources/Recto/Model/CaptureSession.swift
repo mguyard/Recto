@@ -117,6 +117,56 @@ final class CardModel: Identifiable {
         return duplicate.card(inAccount: updateAccountID) ?? duplicate.defaultCard(preferredAccount: accountID)
     }
 
+    /// Nettoyage des doublons : la fiche est créée dans un autre compte pour y réunir la
+    /// personne (compte choisi dans le menu Compte), et non pour quelqu'un d'autre.
+    var movesPerson = false
+    /// Vue réunie : valeurs décochées et valeurs retenues des champs simples.
+    var unifiedChoices = UnifiedCard.Choices()
+
+    /// Autres fiches de la personne, supprimées après l'enregistrement (Réglages › Contacts).
+    /// Vide si le réglage les garde, si le doublon ne tient qu'au nom (un homonyme serait
+    /// supprimé), ou si la fiche est enregistrée comme une autre personne.
+    var cardsToRemove: [LinkedCard] {
+        guard AppSettings.shared.duplicateCleanup != .keep, let duplicate, duplicate.reason != .name else { return [] }
+        // Compte introuvable : l'annulation ne saurait pas où recréer la fiche, elle est gardée.
+        let known = duplicate.personCards.filter { !$0.accountID.isEmpty }
+        switch saveMode {
+        case .update:
+            guard let kept = updateTarget else { return [] }
+            return known.filter { $0.identifier != kept.identifier }
+        case .create:
+            // Déplacement : seulement tant que Recto tient le doublon pour la même personne.
+            return movesPerson && suggestedSaveMode == .update ? known : []
+        }
+    }
+
+    /// Choix faits dans la fiche réunie (ou déplacement) : seul l'enregistrement depuis la
+    /// fenêtre de la fiche les applique, jamais « Tout approuver » ni l'assistant.
+    var usesCombinedChoices: Bool { movesPerson || unifiedChoices != UnifiedCard.Choices() }
+
+    /// La fiche montre la vue réunie de toutes les fiches de la personne.
+    var unifiesCards: Bool { !cardsToRemove.isEmpty }
+
+    /// Provenance des valeurs du texte analysé, dans la vue réunie.
+    static var signatureSource: String { L10n.t("Signature") }
+
+    /// Sources de la vue réunie : la fiche gardée (mise à jour) d'abord, puis les fiches à
+    /// supprimer, puis le texte analysé. `accountName` : nom affiché d'un compte.
+    func unifiedSources(accountName: (String) -> String) -> [UnifiedCard.Source] {
+        var sources: [UnifiedCard.Source] = []
+        if saveMode == .update, let kept = updateTarget {
+            sources.append(UnifiedCard.Source(name: accountName(kept.accountID), contact: kept.contact))
+        }
+        for card in cardsToRemove {
+            sources.append(UnifiedCard.Source(name: accountName(card.accountID), contact: card.contact))
+        }
+        let analyzed = CNMutableContact()
+        // Ce que l'utilisateur a déjà écarté de la fiche reste écarté.
+        draft.filtered(excludingFields: excludedFields, entries: excludedEntries).write(to: analyzed, merge: false)
+        sources.append(UnifiedCard.Source(name: Self.signatureSource, contact: analyzed))
+        return sources
+    }
+
     /// Fiche existante à laquelle la fiche est comparée et qu'elle complète : la fiche réelle,
     /// sinon (fiches liées illisibles) le contact tel que Contacts le présente.
     var existingContact: CNContact? {

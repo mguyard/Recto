@@ -75,6 +75,7 @@ final class AppSettings: ObservableObject {
         static let mcpAutoApprove = "mcpAutoApprove"
         static let mcpAccountID = "mcpAccountID"
         static let mcpGroupID = "mcpGroupID"
+        static let duplicateCleanup = "duplicateCleanup"
     }
 
     @Published var useAI: Bool { didSet { defaults.set(useAI, forKey: Key.useAI) } }
@@ -115,6 +116,9 @@ final class AppSettings: ObservableObject {
     @Published var mcpAccountID: String { didSet { defaults.set(mcpAccountID, forKey: Key.mcpAccountID) } }
     /// Groupe des fiches de l'assistant ; vide : aucun.
     @Published var mcpGroupID: String { didSet { defaults.set(mcpGroupID, forKey: Key.mcpGroupID) } }
+    /// Fiches de la même personne dans d'autres comptes, à l'enregistrement d'une fiche : gardées
+    /// (par défaut), supprimées après confirmation, ou supprimées d'office.
+    @Published var duplicateCleanup: DuplicateCleanup { didSet { defaults.set(duplicateCleanup.rawValue, forKey: Key.duplicateCleanup) } }
     /// Groupe par défaut pour chaque compte : [identifiant du compte : identifiant du groupe].
     @Published var defaultGroups: [String: String] { didSet { defaults.set(defaultGroups, forKey: Key.defaultGroups) } }
 
@@ -138,7 +142,8 @@ final class AppSettings: ObservableObject {
             Key.mcpEnabled: false,
             Key.mcpAutoApprove: false,
             Key.mcpAccountID: "",
-            Key.mcpGroupID: ""
+            Key.mcpGroupID: "",
+            Key.duplicateCleanup: DuplicateCleanup.keep.rawValue
         ])
         useAI = defaults.bool(forKey: Key.useAI)
         aiTimeout = defaults.integer(forKey: Key.aiTimeout)
@@ -156,6 +161,7 @@ final class AppSettings: ObservableObject {
         mcpAutoApprove = defaults.bool(forKey: Key.mcpAutoApprove)
         mcpAccountID = defaults.string(forKey: Key.mcpAccountID) ?? ""
         mcpGroupID = defaults.string(forKey: Key.mcpGroupID) ?? ""
+        duplicateCleanup = DuplicateCleanup(rawValue: defaults.string(forKey: Key.duplicateCleanup) ?? "") ?? .keep
         defaultGroups = (defaults.dictionary(forKey: Key.defaultGroups) as? [String: String]) ?? [:]
 
         if let raw = defaults.array(forKey: Key.template) as? [String] {
@@ -211,5 +217,21 @@ final class AppSettings: ObservableObject {
     /// Contact supprimé (enregistrement annulé) : retiré des fiches récentes.
     func forgetContact(_ id: String) {
         defaults.set(recentContactIDs.filter { $0 != id }, forKey: Key.recentContactIDs)
+    }
+}
+
+/// Sort des autres fiches d'une personne (dans d'autres comptes) quand Recto enregistre la
+/// sienne. Jamais appliqué aux fiches de l'assistant ni à « Tout approuver ».
+enum DuplicateCleanup: String, CaseIterable, Identifiable {
+    case keep, ask, automatic
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .keep: return L10n.t("Keep them")
+        case .ask: return L10n.t("Ask before deleting")
+        case .automatic: return L10n.t("Delete them automatically")
+        }
     }
 }

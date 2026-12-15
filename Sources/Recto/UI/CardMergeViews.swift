@@ -69,6 +69,8 @@ struct DuplicateBanner: View {
                 get: { card.saveMode },
                 set: { mode in
                     card.saveMode = mode
+                    // « Créer une nouvelle fiche » choisi ici : une autre personne, rien à nettoyer.
+                    card.movesPerson = false
                     card.recordDuplicateDecision()
                 }
             )) {
@@ -77,9 +79,33 @@ struct DuplicateBanner: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if !card.cardsToRemove.isEmpty {
+                Divider()
+                Label(cleanupText, systemImage: "trash")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(12)
         .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// Nettoyage des doublons : ce qui arrivera aux autres fiches après l'enregistrement.
+    private var cleanupText: String {
+        var accounts: [String] = []
+        for other in card.cardsToRemove {
+            let name = ContactsService.shared.accountName(other.accountID)
+            if !accounts.contains(name) { accounts.append(name) }
+        }
+        let list = ListFormatter.localizedString(byJoining: accounts)
+        let single = card.cardsToRemove.count == 1
+        if AppSettings.shared.duplicateCleanup == .automatic {
+            return single ? L10n.f("After saving, Recto deletes the card in %@.", list)
+                : L10n.f("After saving, Recto deletes the cards in %@.", list)
+        }
+        return single ? L10n.f("After saving, Recto offers to delete the card in %@.", list)
+            : L10n.f("After saving, Recto offers to delete the cards in %@.", list)
     }
 
     /// Comptes des fiches liées : « iCloud et Exchange ».

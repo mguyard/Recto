@@ -117,7 +117,9 @@ private struct CardEditor: View {
                     DuplicateBanner(card: card, duplicate: duplicate)
                 }
 
-                if card.saveMode == .update, let existing = card.existingContact {
+                if card.unifiesCards {
+                    UnifiedSection(card: card)
+                } else if card.saveMode == .update, let existing = card.existingContact {
                     ChangesSection(card: card, existing: existing)
                 }
 

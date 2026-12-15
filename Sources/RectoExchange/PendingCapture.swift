@@ -98,6 +98,11 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
         /// Personne présente dans plusieurs comptes : compte dont la fiche liée est mise à jour.
         /// Absent des fichiers écrits avant son ajout (choix par défaut).
         public var updateAccountID: String?
+        /// Nettoyage des doublons : la fiche réunit la personne dans un autre compte.
+        public var movesPerson: Bool?
+        /// Vue réunie : champ simple → valeur retenue, et valeurs (ou champs) décochées.
+        public var unifiedPicked: [String: String]?
+        public var unifiedExcluded: [String]?
         public var useLogo: Bool
         public var replacePhoto: Bool
 
@@ -106,7 +111,8 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
             saveMode: String, suggestedSaveMode: String, excludedFields: [String], excludedEntries: [UUID],
             mergeChoices: [MergeChoice], duplicateIdentifier: String?, duplicateName: String? = nil,
             duplicateReason: String? = nil, duplicateDecision: DuplicateDecision?,
-            accountID: String, groupID: String?, updateAccountID: String? = nil, useLogo: Bool, replacePhoto: Bool
+            accountID: String, groupID: String?, updateAccountID: String? = nil, movesPerson: Bool? = nil,
+            unifiedPicked: [String: String]? = nil, unifiedExcluded: [String]? = nil, useLogo: Bool, replacePhoto: Bool
         ) {
             self.id = id
             self.draft = draft
@@ -124,6 +130,9 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
             self.accountID = accountID
             self.groupID = groupID
             self.updateAccountID = updateAccountID
+            self.movesPerson = movesPerson
+            self.unifiedPicked = unifiedPicked
+            self.unifiedExcluded = unifiedExcluded
             self.useLogo = useLogo
             self.replacePhoto = replacePhoto
         }

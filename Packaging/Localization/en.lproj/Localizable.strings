@@ -9,6 +9,17 @@
 "Language not supported by Apple Intelligence, local analysis kept." = "Language not supported by Apple Intelligence, local analysis kept.";
 "Text too long for Apple Intelligence, local analysis kept." = "Text too long for Apple Intelligence, local analysis kept.";
 "Apple Intelligence failed, local analysis kept." = "Apple Intelligence failed, local analysis kept.";
+"%1$@ card of %2$@" = "%1$@ card of %2$@";
+"%@ deleted" = "%@ deleted";
+"%lld cards deleted in other accounts" = "%lld cards deleted in other accounts";
+"Not deleted: %@" = "Not deleted: %@";
+"Delete the %1$@ card of %2$@?" = "Delete the %1$@ card of %2$@?";
+"Delete %lld cards in other accounts?" = "Delete %lld cards in other accounts?";
+"The contact is saved with the values you kept. This card will be deleted from every device that uses its account. Its note, if it has one, is lost: Recto can't read it. Undo, in Recto's menu, creates it again without its note." = "The contact is saved with the values you kept. This card will be deleted from every device that uses its account. Its note, if it has one, is lost: Recto can't read it. Undo, in Recto's menu, creates it again without its note.";
+"The contact is saved with the values you kept. These cards will be deleted from every device that uses their account. Their notes, if they have any, are lost: Recto can't read them. Undo, in Recto's menu, creates them again without their notes." = "The contact is saved with the values you kept. These cards will be deleted from every device that uses their account. Their notes, if they have any, are lost: Recto can't read them. Undo, in Recto's menu, creates them again without their notes.";
+"Don't Delete" = "Don't Delete";
+"Delete" = "Delete";
+"Open in Contacts" = "Open in Contacts";
 "Undo" = "Undo";
 "%lld contacts saved" = "%lld contacts saved";
 "Contact saved" = "Contact saved";
@@ -34,6 +45,8 @@
 "This card is already open" = "This card is already open";
 "Added from %@" = "Added from %@";
 "Added with Recto" = "Added with Recto";
+"%@: a card of this person changed in Contacts. Check the combined card again." = "%@: a card of this person changed in Contacts. Check the combined card again.";
+"%@: other cards kept, Contacts couldn't write every value" = "%@: other cards kept, Contacts couldn't write every value";
 "The save could not be undone" = "The save could not be undone";
 "Not undone: %@ was changed in Contacts since" = "Not undone: %@ was changed in Contacts since";
 "Save undone" = "Save undone";
@@ -51,6 +64,9 @@
 "Analyze selection" = "Analyze selection";
 "Capture screen area" = "Capture screen area";
 "Search contacts" = "Search contacts";
+"Keep them" = "Keep them";
+"Ask before deleting" = "Ask before deleting";
+"Delete them automatically" = "Delete them automatically";
 "Apple Intelligence analysis failed" = "Apple Intelligence analysis failed";
 "%@ — open the card to try again." = "%@ — open the card to try again.";
 "Card ready to review" = "Card ready to review";
@@ -90,6 +106,7 @@
 "%@ beta %@" = "%@ beta %@";
 "Recto isn't allowed to control Contacts. Allow it in System Settings › Privacy & Security › Automation." = "Recto isn't allowed to control Contacts. Allow it in System Settings › Privacy & Security › Automation.";
 "Contacts couldn't update the card: %@" = "Contacts couldn't update the card: %@";
+"Contacts couldn't delete the card: %@" = "Contacts couldn't delete the card: %@";
 "The contact photo could not be read." = "The contact photo could not be read.";
 "same email address" = "same email address";
 "same phone number" = "same phone number";
@@ -100,6 +117,7 @@
 "Clipboard" = "Clipboard";
 "Screen capture" = "Screen capture";
 "Shortcuts" = "Shortcuts";
+"Signature" = "Signature";
 "Identity" = "Identity";
 "Work" = "Work";
 "Contact Info" = "Contact Info";
@@ -147,6 +165,10 @@
 "Show" = "Show";
 "Update existing card" = "Update existing card";
 "Create a new card" = "Create a new card";
+"After saving, Recto deletes the card in %@." = "After saving, Recto deletes the card in %@.";
+"After saving, Recto deletes the cards in %@." = "After saving, Recto deletes the cards in %@.";
+"After saving, Recto offers to delete the card in %@." = "After saving, Recto offers to delete the card in %@.";
+"After saving, Recto offers to delete the cards in %@." = "After saving, Recto offers to delete the cards in %@.";
 "Changes to apply" = "Changes to apply";
 "Nothing new compared to the existing card." = "Nothing new compared to the existing card.";
 "Photo" = "Photo";
@@ -391,7 +413,6 @@
 "Copy name" = "Copy name";
 "Copy contact details" = "Copy contact details";
 "Share…" = "Share…";
-"Open in Contacts" = "Open in Contacts";
 "Copied" = "Copied";
 "This contact could not be shared" = "This contact could not be shared";
 "Turn on the MCP server" = "Turn on the MCP server";
@@ -425,6 +446,9 @@
 "If “Create Contact with Recto” is missing from the Services menu, enable it in Keyboard › Keyboard Shortcuts › Services." = "If “Create Contact with Recto” is missing from the Services menu, enable it in Keyboard › Keyboard Shortcuts › Services.";
 "Without Apple Intelligence, Recto uses its local rules: emails, phone numbers and addresses stay reliable, names and job titles are less accurate." = "Without Apple Intelligence, Recto uses its local rules: emails, phone numbers and addresses stay reliable, names and job titles are less accurate.";
 "Only accounts already set up in Contacts are listed. You can change the account on each card before saving." = "Only accounts already set up in Contacts are listed. You can change the account on each card before saving.";
+"Duplicates in other accounts" = "Duplicates in other accounts";
+"Cards of the same person in other accounts" = "Cards of the same person in other accounts";
+"When you save a person who also has a card in another account (iCloud, Google…), Recto can delete those other cards and keep only one. What you check in the combined card is carried over first; notes can't be. Never for the assistant's cards or Approve All." = "When you save a person who also has a card in another account (iCloud, Google…), Recto can delete those other cards and keep only one. What you check in the combined card is carried over first; notes can't be. Never for the assistant's cards or Approve All.";
 "Default group per account" = "Default group per account";
 "When a number has no country code, Recto uses the country of the address, then the email or website domain (.fr, .de…), then this default country." = "When a number has no country code, Recto uses the country of the address, then the email or website domain (.fr, .de…), then this default country.";
 "Choose the fields always shown on a new card. Fields filled by the analysis always appear, and “Add Field” adds any other one." = "Choose the fields always shown on a new card. Fields filled by the analysis always appear, and “Add Field” adds any other one.";
@@ -466,6 +490,9 @@
 "Scan with iPhone…" = "Scan with iPhone…";
 "Analyze clipboard" = "Analyze clipboard";
 "New empty card" = "New empty card";
+"Combined card · what stays in %@" = "Combined card · what stays in %@";
+"What is unchecked disappears with the other cards. Notes can't be carried over: Apple keeps them from apps." = "What is unchecked disappears with the other cards. Notes can't be carried over: Apple keeps them from apps.";
+"Open the %@ card in Contacts" = "Open the %@ card in Contacts";
 "Keeps this card for later, even if Recto quits. Find it in the menu bar panel; a notification tells you when its analysis is done." = "Keeps this card for later, even if Recto quits. Find it in the menu bar panel; a notification tells you when its analysis is done.";
 "Recto Settings" = "Recto Settings";
 "Scan with iPhone" = "Scan with iPhone";

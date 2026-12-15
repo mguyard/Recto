@@ -119,6 +119,12 @@ struct DuplicateMatch {
     /// Fiches réelles réunies dans `contact` : une seule, sauf si la personne a des fiches
     /// liées dans plusieurs comptes. Vide si elles n'ont pas pu être lues.
     var cards: [LinkedCard] = []
+    /// Nettoyage des doublons activé : fiches d'autres contacts, non liés, avec le même e-mail
+    /// ou le même numéro. Vide sinon.
+    var otherContactCards: [LinkedCard] = []
+
+    /// Toutes les fiches connues de la personne.
+    var personCards: [LinkedCard] { cards + otherContactCards }
 
     var identifier: String { contact.identifier }
 
@@ -249,6 +255,11 @@ final class ContactsService: ObservableObject {
         accounts.first { $0.id == id }
     }
 
+    /// Nom affiché d'un compte (« iCloud », « Exchange »).
+    func accountName(_ id: String) -> String {
+        account(withID: id)?.name ?? L10n.t("Contacts")
+    }
+
     /// Compte à utiliser pour une nouvelle fiche : celui des réglages s'il existe encore.
     func resolvedDefaultAccountID(preferred: String) -> String {
         if !preferred.isEmpty, accounts.contains(where: { $0.id == preferred }) { return preferred }
@@ -278,7 +289,7 @@ final class ContactsService: ObservableObject {
             let address = email.trimmingCharacters(in: .whitespaces)
             let predicate = CNContact.predicateForContacts(matchingEmailAddress: address)
             if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys).first {
-                return match(contact, reason: .email) { card in
+                return match(contact, reason: .email, draft: draft) { card in
                     card.emailAddresses.contains { ($0.value as String).trimmingCharacters(in: .whitespaces).lowercased() == address.lowercased() }
                 }
             }
@@ -288,7 +299,7 @@ final class ContactsService: ObservableObject {
             let predicate = CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: phone.value))
             if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys).first {
                 let tail = TextTools.digits(phone.value).suffix(8)
-                return match(contact, reason: .phone) { card in
+                return match(contact, reason: .phone, draft: draft) { card in
                     card.phoneNumbers.contains { TextTools.digits($0.value.stringValue).suffix(8) == tail }
                 }
             }
@@ -303,7 +314,7 @@ final class ContactsService: ObservableObject {
                 TextTools.normalizeForMatch($0.givenName) == g && TextTools.normalizeForMatch($0.familyName) == f
             }
             if let contact = candidates.first(where: sameName) {
-                return match(contact, reason: .name, containing: sameName)
+                return match(contact, reason: .name, draft: draft, containing: sameName)
             }
         }
         return nil
@@ -311,16 +322,51 @@ final class ContactsService: ObservableObject {
 
     /// Doublon trouvé, avec ses fiches réelles. `containing` dit si une fiche contient la
     /// valeur reconnue : c'est elle que Recto complète.
-    private func match(_ contact: CNContact, reason: DuplicateMatch.Reason,
+    private func match(_ contact: CNContact, reason: DuplicateMatch.Reason, draft: ContactDraft,
                        containing: (CNContact) -> Bool) -> DuplicateMatch {
+        // Nettoyage des doublons : il faut le compte de chaque fiche, et les autres fiches de la
+        // personne (jamais d'après le nom seul, un homonyme serait supprimé).
+        let cleanup = AppSettings.shared.duplicateCleanup != .keep && reason != .name
         let found = linkedCards(of: contact.identifier)
         let cards = found.map { card in
             // Le compte ne sert qu'à choisir entre fiches liées : inutile (et coûteux) pour une seule.
-            let account = found.count > 1 ? account(ofCard: card.identifier) : nil
+            let account = found.count > 1 || cleanup ? account(ofCard: card.identifier) : nil
             return LinkedCard(contact: card, accountID: account?.id ?? "",
                               isExchange: account?.type == .exchange, containsMatch: containing(card))
         }
-        return DuplicateMatch(contact: contact, reason: reason, cards: cards)
+        var match = DuplicateMatch(contact: contact, reason: reason, cards: cards)
+        if cleanup { match.otherContactCards = otherContactCards(of: draft, besides: contact.identifier) }
+        return match
+    }
+
+    /// Fiches d'autres contacts, non liés au doublon, qui ont le même e-mail ou le même numéro
+    /// (hors lignes partagées) et le même nom : la même personne, enregistrée à part dans un
+    /// autre compte. Le nom est exigé : une adresse ou une ligne partagée (accueil, collègue)
+    /// désignerait quelqu'un d'autre, dont la fiche serait supprimée.
+    private func otherContactCards(of draft: ContactDraft, besides identifier: String) -> [LinkedCard] {
+        let given = draft.value(.givenName), family = draft.value(.familyName)
+        guard !given.trimmingCharacters(in: .whitespaces).isEmpty, !family.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        var predicates = draft.emails.map(\.value).filter { $0.contains("@") }
+            .map { CNContact.predicateForContacts(matchingEmailAddress: $0.trimmingCharacters(in: .whitespaces)) }
+        predicates += draft.phones
+            .filter { !Self.sharedLineLabels.contains($0.label) && TextTools.digits($0.value).count >= 8 }
+            .map { CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: $0.value)) }
+        var seen: Set<String> = [identifier]
+        var result: [LinkedCard] = []
+        for predicate in predicates {
+            let nameKeys = [CNContactIdentifierKey, CNContactGivenNameKey, CNContactFamilyNameKey].map { $0 as CNKeyDescriptor }
+            for contact in (try? store.unifiedContacts(matching: predicate, keysToFetch: nameKeys)) ?? []
+            where TextTools.isSameName(givenName: given, familyName: family,
+                                       otherGivenName: contact.givenName, otherFamilyName: contact.familyName)
+                && seen.insert(contact.identifier).inserted {
+                for card in linkedCards(of: contact.identifier) {
+                    let account = account(ofCard: card.identifier)
+                    result.append(LinkedCard(contact: card, accountID: account?.id ?? "",
+                                             isExchange: account?.type == .exchange, containsMatch: true))
+                }
+            }
+        }
+        return result
     }
 
     /// Fiches réelles réunies dans un contact (une seule s'il n'est lié à aucune autre).
@@ -378,6 +424,9 @@ final class ContactsService: ObservableObject {
         var imageData: Data? = nil
         /// Mise à jour : `imageData` remplace la photo existante (sinon, elle ne remplit qu'une fiche sans photo).
         var replacesImage = false
+        /// Vue réunie (nettoyage des doublons) : les valeurs exactes de la fiche, à la place du
+        /// brouillon et de la fusion.
+        var unified: CNContact? = nil
     }
 
     struct SaveResult {
@@ -393,22 +442,24 @@ final class ContactsService: ObservableObject {
         var existingContact: CNContact?
         switch target {
         case .create(let accountID, let groupID):
-            contact = CNMutableContact()
-            draft.write(to: contact, merge: false)
+            contact = (options.unified?.mutableCopy() as? CNMutableContact) ?? CNMutableContact()
+            if options.unified == nil { draft.write(to: contact, merge: false) }
             if let imageData = options.imageData { contact.imageData = imageData }
             addOrigin(options.originLabel, to: contact)
-            request.add(contact, toContainerWithIdentifier: accountID.isEmpty ? nil : accountID)
-            if let groupID, let group = try? store.groups(matching: CNGroup.predicateForGroups(withIdentifiers: [groupID])).first {
-                request.addMember(contact, to: group)
-            }
+            let group = groupID.flatMap { try? store.groups(matching: CNGroup.predicateForGroups(withIdentifiers: [$0])).first }
+            return SaveResult(identifier: try add(contact, to: accountID, group: group))
         case .update(let identifier):
             // La fiche réelle : avec le contact réuni, l'app Contacts ne trouverait aucune fiche.
             let existing = try card(withIdentifier: identifier)
             existingContact = existing
             guard let mutable = existing.mutableCopy() as? CNMutableContact else { throw CocoaError(.featureUnsupported) }
             contact = mutable
-            draft.filtered(excludingFields: options.excludedFields, entries: options.excludedEntries)
-                .write(to: contact, merge: true, replacing: options.replacements)
+            if let unified = options.unified {
+                Self.restore(contact, from: unified)
+            } else {
+                draft.filtered(excludingFields: options.excludedFields, entries: options.excludedEntries)
+                    .write(to: contact, merge: true, replacing: options.replacements)
+            }
             if let imageData = options.imageData, options.replacesImage || Self.photoData(of: existing) == nil {
                 contact.imageData = imageData
             }
@@ -441,6 +492,7 @@ final class ContactsService: ObservableObject {
     /// Annule l'enregistrement d'une fiche : supprime le contact créé, ou rend à la fiche
     /// mise à jour ses valeurs d'avant. Seuls les champs lus par Recto sont restaurés.
     func undo(_ entry: SaveRecord.Entry) -> UndoOutcome {
+        if let accountID = entry.deletedFromAccount { return recreate(entry, in: accountID) }
         guard let current = snapshot(entry.identifier) else {
             // Contact créé puis déjà supprimé : rien à faire. Fiche mise à jour introuvable : on n'invente rien.
             return entry.before == nil ? .undone : .modifiedSince
@@ -466,7 +518,81 @@ final class ContactsService: ObservableObject {
         }
     }
 
-    private static func restore(_ contact: CNMutableContact, from before: CNContact) {
+    // MARK: Nettoyage des doublons
+
+    /// Supprime une autre fiche de la personne, une fois la sienne enregistrée. Renvoie de quoi
+    /// la recréer (annulation). Fiche avec une note (Exchange) : par l'app Contacts.
+    func delete(_ linked: LinkedCard, name: String) throws -> SaveRecord.Entry {
+        let current = try card(withIdentifier: linked.identifier)
+        guard let mutable = current.mutableCopy() as? CNMutableContact else { throw CocoaError(.featureUnsupported) }
+        let request = CNSaveRequest()
+        request.delete(mutable)
+        do {
+            try store.execute(request)
+        } catch where ContactsAppBridge.isNoteRefusal(error) {
+            try ContactsAppBridge.delete(identifier: current.identifier)
+        }
+        cardAccounts[current.identifier] = nil
+        return SaveRecord.Entry(identifier: current.identifier, name: name, before: current, after: current,
+                                deletedFromAccount: linked.accountID)
+    }
+
+    /// Annulation d'une suppression : la fiche est recréée dans son compte avec les champs lus
+    /// par Recto, sans sa note (illisible). Elle a un nouvel identifiant et n'est plus liée.
+    private func recreate(_ entry: SaveRecord.Entry, in accountID: String) -> UndoOutcome {
+        guard let before = entry.before else { return .failed }
+        let contact = CNMutableContact()
+        Self.restore(contact, from: before)
+        do {
+            _ = try add(contact, to: accountID, group: nil)
+            return .undone
+        } catch {
+            return .failed
+        }
+    }
+
+    /// Ajoute une fiche et renvoie son identifiant. macOS refuse (erreur 134092) une fiche qu'il
+    /// lierait aussitôt à une fiche Exchange qui a une note (même personne dans un autre compte) :
+    /// la fiche est alors créée sous un nom provisoire, sans coordonnées, puis complétée. Elle
+    /// reste séparée de l'autre fiche.
+    private func add(_ contact: CNMutableContact, to accountID: String, group: CNGroup?) throws -> String {
+        let container = accountID.isEmpty ? nil : accountID
+        let request = CNSaveRequest()
+        request.add(contact, toContainerWithIdentifier: container)
+        if let group { request.addMember(contact, to: group) }
+        do {
+            try store.execute(request)
+            return contact.identifier
+        } catch where ContactsAppBridge.isNoteRefusal(error) {}
+
+        let placeholder = CNMutableContact()
+        placeholder.givenName = "Recto"
+        let first = CNSaveRequest()
+        first.add(placeholder, toContainerWithIdentifier: container)
+        if let group { first.addMember(placeholder, to: group) }
+        try store.execute(first)
+        do {
+            let saved = try card(withIdentifier: placeholder.identifier)
+            guard let complete = saved.mutableCopy() as? CNMutableContact else { throw CocoaError(.featureUnsupported) }
+            Self.restore(complete, from: contact)
+            let second = CNSaveRequest()
+            second.update(complete)
+            try store.execute(second)
+            return saved.identifier
+        } catch {
+            // Rien de provisoire ne reste dans Contacts (par l'app Contacts si macOS refuse).
+            let cleanup = CNSaveRequest()
+            cleanup.delete(placeholder)
+            do {
+                try store.execute(cleanup)
+            } catch where ContactsAppBridge.isNoteRefusal(error) {
+                try? ContactsAppBridge.delete(identifier: placeholder.identifier)
+            } catch {}
+            throw error
+        }
+    }
+
+    static func restore(_ contact: CNMutableContact, from before: CNContact) {
         contact.namePrefix = before.namePrefix
         contact.givenName = before.givenName
         contact.middleName = before.middleName
@@ -505,7 +631,7 @@ final class ContactsService: ObservableObject {
     /// valeurs comptent, sans étiquette ni ordre, et sans les dates : à la synchronisation,
     /// un compte Exchange retire les étiquettes des e-mails et les dates personnalisées
     /// (« Ajouté depuis… »), sans que personne n'ait touché à la fiche.
-    private static func fingerprint(_ c: CNContact) -> [String] {
+    static func fingerprint(_ c: CNContact) -> [String] {
         func values<T>(_ list: [CNLabeledValue<T>], _ text: (T) -> String) -> String {
             list.map { text($0.value) }.sorted().joined(separator: "|")
         }
@@ -618,3 +744,4 @@ final class ContactsService: ObservableObject {
         }
     }
 }
+

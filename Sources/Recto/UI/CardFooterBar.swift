@@ -20,7 +20,8 @@ struct FooterBar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let card = session.selectedCard {
-                if card.saveMode == .update, let duplicate = card.duplicate, duplicate.isLinked, session.cards.count == 1 {
+                if card.saveMode == .update, let duplicate = card.duplicate, session.cards.count == 1,
+                   duplicate.isLinked || UpdateTargetPicker.cleansUp(duplicate) {
                     UpdateTargetPicker(card: card, duplicate: duplicate)
                 } else if card.saveMode == .update && card.duplicate != nil && session.cards.count == 1 {
                     Label(L10n.t("The existing card will be updated in its own account."), systemImage: "arrow.triangle.merge")
@@ -162,8 +163,14 @@ private struct DestinationPicker: View {
 }
 
 /// Personne présente dans plusieurs comptes : le compte d'une fiche liée la met à jour ;
-/// un autre compte crée une nouvelle fiche (le mode passe à « Créer »).
+/// un autre compte crée une nouvelle fiche (le mode passe à « Créer »). Avec le nettoyage des
+/// doublons, cette nouvelle fiche réunit la personne, et le menu sert aussi pour une seule fiche.
 private struct UpdateTargetPicker: View {
+    /// Le nettoyage des doublons s'applique à ce doublon (jamais d'après le nom seul).
+    static func cleansUp(_ duplicate: DuplicateMatch) -> Bool {
+        AppSettings.shared.duplicateCleanup != .keep && duplicate.reason != .name
+    }
+
     @Bindable var card: CardModel
     let duplicate: DuplicateMatch
     @ObservedObject var contacts = ContactsService.shared
@@ -201,6 +208,7 @@ private struct UpdateTargetPicker: View {
                     card.accountID = accountID
                     card.groupID = AppSettings.shared.defaultGroups[accountID]
                     card.saveMode = .create
+                    card.movesPerson = Self.cleansUp(duplicate)
                 }
                 card.recordDuplicateDecision()
             }

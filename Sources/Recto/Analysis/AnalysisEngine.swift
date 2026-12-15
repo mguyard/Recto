@@ -396,8 +396,14 @@ final class AnalysisEngine {
             card.saveMode = suggested
         }
         // Le compte choisi parmi les fiches liées valait pour l'ancien doublon.
-        if card.duplicate?.identifier != previous { card.updateAccountID = nil }
+        if card.duplicate?.identifier != previous {
+            card.updateAccountID = nil
+            card.movesPerson = false
+            card.unifiedChoices = UnifiedCard.Choices()
+        }
         card.suggestedSaveMode = suggested
+        // Plus la même personne (nom changé…) : pas de déplacement, donc rien à supprimer.
+        if suggested == .create { card.movesPerson = false }
     }
 
     private func fetchLogoIfNeeded(_ card: CardModel) {

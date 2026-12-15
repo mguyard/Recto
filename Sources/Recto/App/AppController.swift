@@ -299,6 +299,11 @@ final class AppController {
         var undoEntries: [SaveRecord.Entry] = []
         /// Valeurs que Contacts n'accepte pas (messageries inconnues…).
         var skipped: [String] = []
+        /// Nettoyage des doublons : autres fiches des personnes enregistrées, à supprimer.
+        var removals: [Removal] = []
+        /// Fiches supprimées (« fiche iCloud de Paul Testeur »), et celles qui n'ont pas pu l'être.
+        var removed: [String] = []
+        var removalFailures: [String] = []
     }
 
     func save(_ session: CaptureSession, openAfter: Bool) {
@@ -315,8 +320,12 @@ final class AppController {
         session.isSaving = true
         session.errorMessage = nil
         var outcome = SaveOutcome()
-        saveCards(of: session, into: &outcome)
+        saveCards(of: session, into: &outcome, cleanup: true)
         session.isSaving = false
+        // Les autres fiches ne sont supprimées qu'une fois tout enregistré.
+        if outcome.failures.isEmpty && !outcome.removals.isEmpty {
+            removeOtherCards(outcome.removals, into: &outcome)
+        }
         // Le dernier enregistrement remplace le précédent : seul lui reste annulable.
         if !outcome.undoEntries.isEmpty { SaveHistory.shared.record(SaveRecord(entries: outcome.undoEntries)) }
 
@@ -329,6 +338,7 @@ final class AppController {
             if !outcome.skipped.isEmpty {
                 message += "\n" + L10n.f("Not supported by Contacts, not added: %@", outcome.skipped.joined(separator: ", "))
             }
+            message += cleanupSummary(outcome)
             let undo = outcome.undoEntries.isEmpty ? nil : HUD.Action(title: L10n.t("Undo")) { [weak self] in self?.undoLastSave() }
             HUD.show(message, symbol: "checkmark.circle.fill", duration: outcome.skipped.isEmpty ? (undo == nil ? 1.8 : 6) : 8, action: undo)
             Task {
@@ -341,7 +351,10 @@ final class AppController {
     }
 
     /// Enregistre dans Contacts les fiches incluses d'une capture.
-    func saveCards(of session: CaptureSession, into outcome: inout SaveOutcome) {
+    /// - Parameter cleanup: enregistrement fait dans la fiche : la vue réunie s'applique et les
+    ///   autres fiches de la personne sont notées pour suppression (réglage de nettoyage). Jamais
+    ///   pour « Tout approuver », l'assistant ou Raccourcis.
+    func saveCards(of session: CaptureSession, into outcome: inout SaveOutcome, cleanup: Bool = false) {
         let originLabel: String? = settings.addOriginDate
             ? (session.origin.sourceName.map { L10n.f("Added from %@", $0) } ?? L10n.t("Added with Recto"))
             : nil
@@ -371,6 +384,20 @@ final class AppController {
             options.originLabel = card.saveMode == .create ? originLabel : nil
             options.imageData = card.appliesLogo ? card.logoData : nil
             options.replacesImage = card.replacePhoto && card.existingPhoto != nil
+            let removals = cleanup ? card.cardsToRemove : []
+            // Fiches de la personne modifiées dans Contacts depuis leur lecture : la fiche réunie
+            // ne correspond plus, rien n'est écrit ni supprimé avant une nouvelle relecture.
+            if !removals.isEmpty && personCardsChanged(card) {
+                card.duplicate = contacts.findDuplicate(for: card.draft)
+                outcome.failures.append(L10n.f("%@: a card of this person changed in Contacts. Check the combined card again.", card.title))
+                continue
+            }
+            if !removals.isEmpty {
+                let unified = unifiedContact(of: card)
+                options.unified = unified
+                // La photo d'une des fiches de la personne passe avant le logo, sauf demande.
+                if ContactsService.photoData(of: unified) != nil && !card.replacePhoto { options.imageData = nil }
+            }
             // Fiche existante telle qu'elle est avant l'enregistrement, pour pouvoir l'annuler.
             let updatedID: String? = if case .update(let identifier) = target { identifier } else { nil }
             let before = updatedID.flatMap(contacts.snapshot)
@@ -380,9 +407,18 @@ final class AppController {
                 outcome.skipped += result.skipped.filter { !$0.isEmpty }
                 card.savedIdentifier = id
                 outcome.saved.append(id)
+                if !removals.isEmpty {
+                    // Valeurs que l'app Contacts n'a pas pu écrire : elles ne vivent plus que dans les
+                    // autres fiches, gardées pour ne rien perdre.
+                    if result.skipped.isEmpty {
+                        outcome.removals.append(Removal(name: card.title, cards: removals))
+                    } else {
+                        outcome.removalFailures.append(L10n.f("%@: other cards kept, Contacts couldn't write every value", card.title))
+                    }
+                }
                 // La recherche liste les contacts unifiés : une fiche liée mise à jour y figure sous
-                // l'identifiant du contact qui la réunit à ses autres fiches.
-                settings.rememberContact(updatedID != nil ? (card.duplicate?.identifier ?? id) : id)
+                // l'identifiant du contact qui la réunit à ses autres fiches (sauf si elles sont supprimées).
+                settings.rememberContact(updatedID != nil && removals.isEmpty ? (card.duplicate?.identifier ?? id) : id)
                 // Sans état « avant » d'une fiche mise à jour, l'annulation la supprimerait : pas d'annulation.
                 if let after = contacts.snapshot(id), updatedID == nil || before != nil {
                     outcome.undoEntries.append(SaveRecord.Entry(identifier: id, name: card.title, before: before, after: after))
@@ -390,6 +426,13 @@ final class AppController {
             } catch {
                 outcome.failures.append("\(card.title) : \(error.localizedDescription)")
             }
+        }
+        // Capture à plusieurs personnes : une fiche enregistrée pour l'une n'est jamais supprimée
+        // comme doublon d'une autre.
+        let kept = Set(outcome.saved).union(session.includedCards.compactMap { $0.saveMode == .update ? $0.updateTarget?.identifier : nil })
+        outcome.removals = outcome.removals.compactMap { removal in
+            let cards = removal.cards.filter { !kept.contains($0.identifier) }
+            return cards.isEmpty ? nil : Removal(name: removal.name, cards: cards)
         }
     }
 

@@ -40,6 +40,8 @@ struct PendingCaptureConversionTests {
         claire.accountID = "account-1"
         claire.groupID = "group-1"
         claire.updateAccountID = "account-2"
+        claire.movesPerson = true
+        claire.unifiedChoices = UnifiedCard.Choices(picked: ["jobTitle": "jobTitle|chef de projet"], excluded: ["phones|11111111"])
         claire.useLogo = false
         claire.replacePhoto = true
 
@@ -82,6 +84,8 @@ struct PendingCaptureConversionTests {
         #expect(a.accountID == b.accountID)
         #expect(a.groupID == b.groupID)
         #expect(a.updateAccountID == b.updateAccountID)
+        #expect(a.movesPerson == b.movesPerson)
+        #expect(a.unifiedChoices == b.unifiedChoices)
         #expect(a.useLogo == b.useLogo)
         #expect(a.replacePhoto == b.replacePhoto)
     }

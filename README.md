@@ -60,6 +60,7 @@ The interface is available in English and French.
 - [Features](#features)
 - [Shortcuts](#shortcuts)
 - [Shortcuts app](#shortcuts-app)
+- [MCP server](#mcp-server)
 - [Settings](#settings)
 - [Permissions](#permissions)
 - [Privacy](#privacy)
@@ -191,6 +192,31 @@ Some ideas:
 
 The analysis is the same as for a card: local rules, then Apple Intelligence if it is on. Nothing leaves the Mac.
 
+## MCP server
+
+Recto can receive signatures from an AI assistant running on this Mac (Claude Desktop, Claude Code, Codex, Cursor…), through the [Model Context Protocol](https://modelcontextprotocol.io). The assistant reads your emails, sends the signatures to Recto, shows you the cards Recto made, and saves those you accept. Recto analyzes each text on the Mac, as for any card, and the assistant can never change a field.
+
+**Setting up:**
+
+1. Turn on **Settings › MCP › Turn on the MCP server**.
+2. In the same pane, under **Set up your assistant**, pick your assistant (JSON for Claude Desktop, Cursor and most others; Claude Code; Codex), copy the configuration with the button, add it to the assistant, then restart it.
+
+**What the assistant can do:**
+
+| Tool | What it does |
+|---|---|
+| `submit_signatures` | Sends up to 200 raw texts. Recto analyzes them one at a time, without a window, and keeps the cards waiting for review. |
+| `list_cards` | Lists the cards waiting for review (sent by the assistant or kept for later by you), the texts being analyzed, and the cards saved or rejected in the last 7 days. |
+| `get_card` | Reads a card as Recto made it, with the existing contact if the person is already in Contacts. |
+| `approve_cards` | Saves cards exactly as Recto made them, in one save you can undo from Recto's menu. A card whose person is already in Contacts is refused until you settle it in Recto. |
+| `reject_cards` | Deletes cards. |
+
+You can also review the assistant's cards yourself: they appear in **Waiting for review** with the assistant's mark, and a notification tells you when a batch is analyzed.
+
+**Options:** **Approve automatically** saves the assistant's cards as soon as they are analyzed, except people already in Contacts, who always wait for your review. **Account** and **Group** choose where these contacts go (Exchange accounts have no groups on macOS).
+
+**Privacy:** the assistant talks to `recto-mcp`, a small program inside Recto.app, through its standard input and output: no port is opened and Recto sends nothing over the network. The texts are kept in Recto's folder until you decide (see [Privacy](#privacy)). The assistant itself may send your emails to its provider: check its own settings.
+
 ## Settings
 
 The settings window has a sidebar, one section per topic:
@@ -204,6 +230,7 @@ The settings window has a sidebar, one section per topic:
 | **Phone numbers** | International format and default country. |
 | **Cleanup and extras** | Names in capitals, "Added from" date, company logo. |
 | **Fields** | The fields always shown on a new card. |
+| **MCP** | The MCP server, automatic approval, account and group of the assistant's contacts, the configuration to copy into your assistant. |
 | **Permissions** | The status of each macOS permission, with a button to grant it. |
 | **About** | The installed version, new versions, the automatic update check and **Receive beta versions**. |
 
@@ -236,6 +263,7 @@ The bug was found and documented by [takaaki024](https://blog.takaaki024.com/pos
 - **Network: two uses, nothing else.**
   - The "company logo" option, off by default, downloads a logo, and only from the company's own website (the domain of its email address, or the site that domain redirects to). Personal domains such as gmail.com are ignored.
   - The update check reads the public list of Recto releases on GitHub, at launch and then at most once a day, when you open the menu or the settings. Nothing is sent except the request itself. Turn it off in **Settings › About**. With **Receive beta versions**, the same request reads the latest releases, betas included.
+- **MCP server:** off by default. An assistant on the Mac talks to `recto-mcp` through its standard input and output; no port is opened. For each card it handled, Recto keeps a trace without contact details (identifier, outcome, name) for 7 days, so that the assistant can see what became of it.
 - **No analytics, no telemetry.**
 - **Lightweight:** when idle, Recto runs no timer and watches nothing. What an analysis needs is created on demand and released when the card closes.
 - **Cards waiting for review** are kept on the Mac, in Recto's folder (`~/Library/Application Support/com.mguyard.recto/Queue`), readable only by your user account. Each one is deleted as soon as it is saved or rejected.

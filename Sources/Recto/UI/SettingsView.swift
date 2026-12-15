@@ -5,7 +5,7 @@ import SwiftUI
 // groupes de verre, dans le style de la présentation. Les sections sont dans SettingsPanes.swift.
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, shortcuts, analysis, contacts, phones, extras, fields, permissions, about
+    case general, shortcuts, analysis, contacts, phones, extras, fields, mcp, permissions, about
     var id: String { rawValue }
 
     var title: String {
@@ -17,6 +17,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .phones: return L10n.t("Phone numbers")
         case .extras: return L10n.t("Cleanup and extras")
         case .fields: return L10n.t("Fields")
+        case .mcp: return "MCP"
         case .permissions: return L10n.t("Permissions")
         case .about: return L10n.t("About")
         }
@@ -31,6 +32,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .phones: return L10n.t("Format and default country.")
         case .extras: return L10n.t("Applied when you save.")
         case .fields: return L10n.t("Always shown on a new card.")
+        case .mcp: return L10n.t("Let an assistant on this Mac send signatures to Recto.")
         case .permissions: return L10n.t("Live status of each macOS permission.")
         case .about: return ""
         }
@@ -45,6 +47,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .phones: return "phone.fill"
         case .extras: return "wand.and.stars"
         case .fields: return "list.bullet.rectangle.fill"
+        case .mcp: return "point.3.connected.trianglepath.dotted"
         case .permissions: return "lock.shield.fill"
         case .about: return "info.circle.fill"
         }
@@ -59,6 +62,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .phones: return TilePalette.green
         case .extras: return TilePalette.pink
         case .fields: return TilePalette.orange
+        case .mcp: return TilePalette.teal
         case .permissions: return TilePalette.green
         case .about: return TilePalette.indigo
         }
@@ -151,6 +155,7 @@ struct SettingsView: View {
         case .phones: PhonesPane()
         case .extras: ExtrasPane()
         case .fields: FieldsPane()
+        case .mcp: MCPPane()
         case .permissions: PermissionsPane(state: state)
         case .about: AboutPane()
         }

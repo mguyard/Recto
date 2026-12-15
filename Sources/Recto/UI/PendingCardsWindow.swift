@@ -60,7 +60,7 @@ struct PendingCardsView: View {
             case .all: return true
             case .ready: return summary.state == .ready && !summary.hasDuplicate
             case .duplicates: return summary.state == .ready && summary.hasDuplicate
-            case .analyzing: return summary.state == .analyzing
+            case .analyzing: return summary.state == .analyzing || summary.state == .queued
             case .failed: return summary.state == .failed
             }
         }
@@ -170,7 +170,10 @@ private struct PendingCardRow: View {
             PendingStatusIcon(summary: summary)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(summary.title).font(.callout.weight(.medium)).lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(summary.title).font(.callout.weight(.medium)).lineLimit(1)
+                    if summary.isFromMCP { MCPBadge() }
+                }
                 Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)

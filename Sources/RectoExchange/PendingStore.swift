@@ -43,10 +43,20 @@ public struct PendingStore: Sendable {
     // MARK: Écriture
 
     public func save(_ capture: PendingCapture) throws {
-        try createDirectory()
-        let data = try Self.encoder.encode(capture)
-        let destination = url(for: capture.id)
-        let temporary = directory.appendingPathComponent(".\(capture.id.uuidString).tmp")
+        try Self.write(capture, to: url(for: capture.id))
+    }
+
+    /// Écriture atomique d'un fichier JSON en `0600`, dans un dossier en `0700` créé au besoin.
+    /// Sert à tous les fichiers de la file (fiches, demandes, résultats, traces).
+    public static func write(_ value: some Encodable, to destination: URL) throws {
+        let directory = destination.deletingLastPathComponent()
+        try FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
+        )
+        // Dossier déjà créé avec d'autres droits : on les resserre.
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        let data = try encoder.encode(value)
+        let temporary = directory.appendingPathComponent(".\(UUID().uuidString).tmp")
         guard FileManager.default.createFile(
             atPath: temporary.path, contents: data, attributes: [.posixPermissions: 0o600]
         ) else {
@@ -61,14 +71,6 @@ public struct PendingStore: Sendable {
     /// Supprime la capture ; sans erreur si elle n'existe plus.
     public func delete(id: UUID) {
         try? FileManager.default.removeItem(at: url(for: id))
-    }
-
-    private func createDirectory() throws {
-        try FileManager.default.createDirectory(
-            at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]
-        )
-        // Dossier déjà créé avec d'autres droits : on les resserre.
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
     }
 
     // MARK: Lecture
@@ -100,7 +102,8 @@ public struct PendingStore: Sendable {
             throw StoreError.unknownSchema(header.schema)
         }
         let capture = try decoder.decode(PendingCapture.self, from: data)
-        guard !capture.cards.isEmpty else { throw StoreError.noCards }
+        // Seul un texte pas encore analysé peut être sans fiche.
+        guard !capture.cards.isEmpty || capture.status == .queued else { throw StoreError.noCards }
         return capture
     }
 

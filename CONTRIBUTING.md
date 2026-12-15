@@ -102,6 +102,8 @@ They are in `Tests/RectoTests/`. A bug fix in the analysis comes with a test tha
 
 **Sample signatures.** `Tests/RectoTests/Signatures/` holds one fictitious signature per `.txt` file (France, Belgium, Switzerland, Germany, UK, US, Spain, Italy, attendee list). `SignatureCorpusTests.swift` runs each through the local analysis and checks the expected result: to add one, drop the file, then describe what you expect in `expectations`. A signature that Recto reads badly is the best bug report: add it to this folder.
 
+**MCP server.** The logic of the tools (`MCPQueueClient`) and the queue files are covered by `swift test`. To try the whole chain, run Recto Dev, turn on **Settings › MCP**, then point an MCP client at `Recto Dev.app/Contents/MacOS/recto-mcp` (the configuration to copy is in the same pane, under the name `recto-dev`), or the [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector). Recto Dev has its own queue folder (`~/Library/Application Support/com.mguyard.recto.debug/Queue`), separate from the installed Recto.
+
 **Examples are always fictitious**: made-up names, e-mails, numbers and addresses.
 
 ## Check before pushing
@@ -139,7 +141,8 @@ Sources/Recto/
   Contacts/   accounts, groups, duplicates, merge, undo, logo
   Model/      contact card draft, field catalog
   UI/         contact card, search, settings, welcome tour (Onboarding/), effects, Xcode previews
-Sources/RectoExchange/  file format of the cards waiting for review (Foundation only, no UI)
+Sources/RectoExchange/  files of the queue, shared by Recto and recto-mcp (Foundation only, no UI)
+Sources/RectoMCP/       recto-mcp, the MCP server (stdio, official Swift SDK), copied into Recto.app/Contents/MacOS
 Tests/RectoTests/  analysis and queue tests (swift test), sample signatures in Signatures/
 Packaging/    Info.plist, entitlements, signing (.xcconfig), icons, translations
 Scripts/      check.sh, build-app.sh, release.sh (+ homebrew-cask.sh), create-signing-cert.sh, check-l10n.py, make_icon_layers.py

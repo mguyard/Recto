@@ -58,6 +58,7 @@ L'analyse se fait **entièrement sur votre Mac**, avec Apple Intelligence et la 
 - [Fonctionnalités](#fonctionnalités)
 - [Raccourcis](#raccourcis)
 - [App Raccourcis](#app-raccourcis)
+- [Serveur MCP](#serveur-mcp)
 - [Réglages](#réglages)
 - [Autorisations](#autorisations)
 - [Confidentialité](#confidentialité)
@@ -189,6 +190,31 @@ Quelques idées :
 
 L'analyse est la même que pour une fiche : règles locales, puis Apple Intelligence si elle est activée. Rien ne quitte le Mac.
 
+## Serveur MCP
+
+Recto peut recevoir des signatures d'un assistant IA qui tourne sur ce Mac (Claude Desktop, Claude Code, Codex, Cursor…), par le [Model Context Protocol](https://modelcontextprotocol.io). L'assistant lit vos e-mails, envoie les signatures à Recto, vous montre les fiches que Recto en a tirées et enregistre celles que vous acceptez. Recto analyse chaque texte sur le Mac, comme n'importe quelle fiche, et l'assistant ne peut jamais modifier un champ.
+
+**Mise en place :**
+
+1. Activez **Réglages › MCP › Activer le serveur MCP**.
+2. Dans le même panneau, sous **Configurer votre assistant**, choisissez votre assistant (JSON pour Claude Desktop, Cursor et la plupart des autres ; Claude Code ; Codex), copiez la configuration avec le bouton, ajoutez-la à l'assistant, puis relancez-le.
+
+**Ce que l'assistant peut faire :**
+
+| Outil | Ce qu'il fait |
+|---|---|
+| `submit_signatures` | Envoie jusqu'à 200 textes bruts. Recto les analyse un par un, sans fenêtre, et garde les fiches en attente de validation. |
+| `list_cards` | Liste les fiches en attente de validation (envoyées par l'assistant ou gardées pour plus tard par vous), les textes en cours d'analyse, et les fiches enregistrées ou rejetées depuis 7 jours. |
+| `get_card` | Lit une fiche telle que Recto l'a produite, avec le contact existant si la personne est déjà dans Contacts. |
+| `approve_cards` | Enregistre les fiches telles que Recto les a produites, en un seul enregistrement annulable depuis le menu de Recto. Une fiche dont la personne est déjà dans Contacts est refusée tant que vous ne l'avez pas tranchée dans Recto. |
+| `reject_cards` | Supprime des fiches. |
+
+Vous pouvez aussi relire vous-même les fiches de l'assistant : elles apparaissent dans **En attente de validation** avec la marque de l'assistant, et une notification prévient quand un lot est analysé.
+
+**Options :** **Approuver automatiquement** enregistre les fiches de l'assistant dès leur analyse, sauf les personnes déjà dans Contacts, qui attendent toujours votre validation. **Compte** et **Groupe** choisissent où vont ces contacts (les comptes Exchange n'ont pas de groupes sur macOS).
+
+**Confidentialité :** l'assistant parle à `recto-mcp`, un petit programme rangé dans Recto.app, par son entrée et sa sortie standard : aucun port n'est ouvert et Recto n'envoie rien sur le réseau. Les textes sont gardés dans le dossier de Recto jusqu'à votre décision (voir [Confidentialité](#confidentialité)). L'assistant, lui, peut envoyer vos e-mails à son fournisseur : vérifiez ses propres réglages.
+
 ## Réglages
 
 La fenêtre de réglages a une barre latérale, une section par thème :
@@ -202,6 +228,7 @@ La fenêtre de réglages a une barre latérale, une section par thème :
 | **Numéros de téléphone** | Format international et pays par défaut. |
 | **Nettoyage et compléments** | Noms en majuscules, date d'ajout, logo de l'entreprise. |
 | **Champs** | Les champs toujours affichés sur une nouvelle fiche. |
+| **MCP** | Le serveur MCP, l'approbation automatique, le compte et le groupe des contacts de l'assistant, la configuration à copier dans votre assistant. |
 | **Autorisations** | L'état de chaque accès macOS, avec un bouton pour l'accorder. |
 | **À propos** | La version installée, les nouvelles versions, la recherche automatique des mises à jour et **Recevoir les versions bêta**. |
 
@@ -234,6 +261,7 @@ Le bug a été trouvé et documenté par [takaaki024](https://blog.takaaki024.co
 - **Réseau : deux usages, rien d'autre.**
   - L'option « logo de l'entreprise », désactivée par défaut, télécharge un logo, et uniquement depuis le site de l'entreprise (le domaine de son e-mail, ou le site vers lequel ce domaine redirige). Les domaines personnels comme gmail.com sont ignorés.
   - La recherche des mises à jour lit la liste publique des versions de Recto sur GitHub, au lancement puis au plus une fois par jour, quand vous ouvrez le menu ou les réglages. Rien n'est envoyé à part la requête elle-même. Désactivable dans **Réglages › À propos**. Avec **Recevoir les versions bêta**, la même requête lit les dernières versions, bêta comprises.
+- **Serveur MCP :** désactivé par défaut. Un assistant du Mac parle à `recto-mcp` par son entrée et sa sortie standard ; aucun port n'est ouvert. Pour chaque fiche traitée, Recto garde 7 jours une trace sans coordonnées (identifiant, issue, nom), pour que l'assistant sache ce qu'elle est devenue.
 - **Pas de statistiques, pas de télémétrie.**
 - **Sobre :** au repos, Recto n'a ni minuteur ni surveillance. Ce qui sert à une analyse est créé à la demande et libéré à la fermeture de la fiche.
 - **Fiches en attente de validation** : elles sont gardées sur le Mac, dans le dossier de Recto (`~/Library/Application Support/com.mguyard.recto/Queue`), lisibles par votre seul compte utilisateur. Chacune est supprimée dès qu'elle est enregistrée ou rejetée.

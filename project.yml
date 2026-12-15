@@ -38,6 +38,10 @@ packages:
   PhoneNumberKit:
     url: https://github.com/PhoneNumberKit/PhoneNumberKit
     from: 5.0.0
+  # SDK MCP officiel, pour recto-mcp seulement (version figée, comme dans Package.swift).
+  MCP:
+    url: https://github.com/modelcontextprotocol/swift-sdk
+    exactVersion: 0.12.1
 
 targets:
   # Formats partagés des fiches en attente (Sources/RectoExchange), aussi déclarés dans Package.swift.
@@ -50,6 +54,29 @@ targets:
       base:
         SWIFT_VERSION: "6.0"
         PRODUCT_NAME: RectoExchange
+
+  # Serveur MCP en stdio (Sources/RectoMCP), copié dans Contents/MacOS de l'app.
+  recto-mcp:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/RectoMCP
+    dependencies:
+      - target: RectoExchange
+      - package: MCP
+        product: MCP
+    configFiles:
+      Debug: Packaging/Recto.xcconfig
+      Release: Packaging/Recto.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: recto-mcp
+        SWIFT_VERSION: "6.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          ENABLE_HARDENED_RUNTIME: NO
 
   Recto:
     type: application
@@ -71,6 +98,9 @@ targets:
     dependencies:
       - target: RectoExchange
       - package: PhoneNumberKit
+      - target: recto-mcp
+        copy:
+          destination: executables
     configFiles:
       Debug: Packaging/Recto.xcconfig
       Release: Packaging/Recto.xcconfig

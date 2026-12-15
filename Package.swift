@@ -9,7 +9,9 @@ let package = Package(
     ],
     dependencies: [
         // Analyse et formatage des numéros (métadonnées de libphonenumber de Google).
-        .package(url: "https://github.com/PhoneNumberKit/PhoneNumberKit", from: "5.0.0")
+        .package(url: "https://github.com/PhoneNumberKit/PhoneNumberKit", from: "5.0.0"),
+        // Serveur MCP (recto-mcp seulement, pas l'app) : SDK officiel, version figée.
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1")
     ],
     targets: [
         // Formats partagés des fiches en attente (fichiers JSON) : lus et écrits par Recto,
@@ -17,6 +19,19 @@ let package = Package(
         .target(
             name: "RectoExchange",
             path: "Sources/RectoExchange",
+            swiftSettings: [
+                .swiftLanguageMode(.v6)
+            ]
+        ),
+        // Serveur MCP en stdio, lancé par l'agent ; rangé dans Recto.app/Contents/MacOS.
+        // Il dépose des demandes dans la file et lit les fiches : il n'analyse rien.
+        .executableTarget(
+            name: "recto-mcp",
+            dependencies: [
+                "RectoExchange",
+                .product(name: "MCP", package: "swift-sdk")
+            ],
+            path: "Sources/RectoMCP",
             swiftSettings: [
                 .swiftLanguageMode(.v6)
             ]

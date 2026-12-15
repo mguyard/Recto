@@ -17,6 +17,9 @@ final class AnalysisEngine {
     private var timeoutTask: Task<Void, Never>?
     /// Fin de l'analyse Apple Intelligence, réussie ou non (fiche en attente : écriture, notification).
     var onAIFinished: (() -> Void)?
+    /// Apple Intelligence refuse pour l'instant (trop de demandes d'une app en arrière-plan) :
+    /// l'analyse est à reprendre plus tard. Sans ce rappel, c'est un échec ordinaire.
+    var onRateLimited: (() -> Void)?
     /// Analyse sans fenêtre (fiche en attente) : pas de recherche de logo, qui ne serait pas
     /// conservée ; elle est faite à l'ouverture de la fiche.
     var isHeadless = false
@@ -128,6 +131,11 @@ final class AnalysisEngine {
             } catch {
                 guard let self else { return }
                 self.timeoutTask?.cancel()
+                // Limite d'Apple Intelligence : rien n'est figé, l'analyse reprendra (état « en cours » gardé).
+                if Self.isRateLimited(error), let onRateLimited = self.onRateLimited {
+                    onRateLimited()
+                    return
+                }
                 self.session.aiState = .failed(Self.describe(error))
                 self.applyFinal(nil)
             }
@@ -163,6 +171,17 @@ final class AnalysisEngine {
         card.accountID = contacts.resolvedDefaultAccountID(preferred: settings.defaultContainerID)
         card.groupID = settings.defaultGroups[card.accountID]
         return card
+    }
+
+    /// Apple Intelligence a limité les demandes de Recto (app en arrière-plan).
+    private static func isRateLimited(_ error: Error) -> Bool {
+        if let generationError = error as? LanguageModelSession.GenerationError, case .rateLimited = generationError {
+            return true
+        }
+        if #available(macOS 27, *), let modelError = error as? LanguageModelError, case .rateLimited = modelError {
+            return true
+        }
+        return false
     }
 
     private static func describe(_ error: Error) -> String {

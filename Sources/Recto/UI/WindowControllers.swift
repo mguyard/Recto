@@ -68,7 +68,9 @@ final class SessionWindowController: NSObject, NSWindowDelegate {
         panel.delegate = self
         panel.title = L10n.t("New Contact")
 
-        let root = CardWindowView(session: session, actions: CardActions(
+        // Hauteur de la barre de titre (transparente) : la fiche lui réserve une bande en haut.
+        let titleBarHeight = max(panel.frame.height - panel.contentLayoutRect.height, 0)
+        let root = CardWindowView(session: session, titleBarHeight: titleBarHeight, actions: CardActions(
             save: { [weak self] openAfter in
                 guard let self else { return }
                 AppController.shared.save(self.session, openAfter: openAfter)

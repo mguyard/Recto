@@ -15,12 +15,16 @@ struct CardActions {
 /// Fenêtre d'une capture : une ou plusieurs fiches à vérifier puis enregistrer.
 struct CardWindowView: View {
     let session: CaptureSession
+    /// Barre de titre transparente (boutons rouge et jaune) : bande réservée en haut, sous
+    /// laquelle rien ne défile.
+    var titleBarHeight: CGFloat = 28
     let actions: CardActions
 
     var body: some View {
         ZStack {
             // Mise en arrière-plan : bouton jaune de la fenêtre (SessionWindowController).
             VStack(spacing: 0) {
+                Color.clear.frame(height: titleBarHeight)
                 if session.cards.count > 1 {
                     PeopleStrip(session: session)
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -32,6 +36,9 @@ struct CardWindowView: View {
                 Divider()
                 FooterBar(session: session, actions: actions)
             }
+            // La bande ci-dessus remplace la marge de la barre de titre : sans cela, la liste
+            // défile jusque sous les boutons de la fenêtre.
+            .ignoresSafeArea(.container, edges: .top)
             .animation(.smooth, value: session.cards.count)
 
             GlowBorder(active: session.isAnalyzing)
@@ -146,6 +153,8 @@ private struct CardEditor: View {
             .animation(.smooth, value: session.linkedInSuggestion)
         }
         .scrollIndicators(.automatic)
+        // Rien ne déborde au-dessus de la liste, dans la bande de la barre de titre.
+        .clipped()
     }
 
     private func visibleKinds(in section: FieldSection) -> [FieldKind] {

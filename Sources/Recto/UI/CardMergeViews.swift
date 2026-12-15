@@ -53,6 +53,11 @@ struct DuplicateBanner: View {
                     Text(verbatim: "\(duplicate.displayName) — \(duplicate.detail)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if duplicate.isLinked {
+                        Text(L10n.f("Linked cards in %@", linkedAccounts))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 Button(L10n.t("Show")) {
@@ -75,6 +80,16 @@ struct DuplicateBanner: View {
         }
         .padding(12)
         .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// Comptes des fiches liées : « iCloud et Exchange ».
+    private var linkedAccounts: String {
+        var names: [String] = []
+        for card in duplicate.cards {
+            let name = ContactsService.shared.account(withID: card.accountID)?.name ?? L10n.t("Contacts")
+            if !names.contains(name) { names.append(name) }
+        }
+        return ListFormatter.localizedString(byJoining: names)
     }
 }
 

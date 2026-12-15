@@ -20,7 +20,9 @@ struct FooterBar: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let card = session.selectedCard {
-                if card.saveMode == .update && card.duplicate != nil && session.cards.count == 1 {
+                if card.saveMode == .update, let duplicate = card.duplicate, duplicate.isLinked, session.cards.count == 1 {
+                    UpdateTargetPicker(card: card, duplicate: duplicate)
+                } else if card.saveMode == .update && card.duplicate != nil && session.cards.count == 1 {
                     Label(L10n.t("The existing card will be updated in its own account."), systemImage: "arrow.triangle.merge")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -137,6 +139,11 @@ private struct DestinationPicker: View {
             get: { card.accountID },
             set: { newValue in
                 for card in session.cards {
+                    // Le compte sert aussi à départager les fiches liées d'une personne à mettre à
+                    // jour : la fiche visée est figée avant, ce menu ne choisit que la création.
+                    if card.saveMode == .update, card.updateAccountID == nil {
+                        card.updateAccountID = card.updateTarget?.accountID
+                    }
                     card.accountID = newValue
                     card.groupID = AppSettings.shared.defaultGroups[newValue]
                 }
@@ -149,6 +156,53 @@ private struct DestinationPicker: View {
             get: { card.groupID },
             set: { newValue in
                 for card in session.cards { card.groupID = newValue }
+            }
+        )
+    }
+}
+
+/// Personne présente dans plusieurs comptes : le compte d'une fiche liée la met à jour ;
+/// un autre compte crée une nouvelle fiche (le mode passe à « Créer »).
+private struct UpdateTargetPicker: View {
+    @Bindable var card: CardModel
+    let duplicate: DuplicateMatch
+    @ObservedObject var contacts = ContactsService.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Picker(selection: accountBinding) {
+                    ForEach(contacts.accounts) { account in
+                        Label { Text(title(of: account)) } icon: { AccountIcon(account: account) }.tag(account.id)
+                    }
+                } label: {
+                    Label(L10n.t("Account"), systemImage: "tray.full")
+                }
+                Spacer(minLength: 0)
+            }
+            .font(.callout)
+            Text(L10n.t("The card in this account will be updated. Choose another account to create a new card there."))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func title(of account: AccountInfo) -> String {
+        duplicate.card(inAccount: account.id) == nil ? account.name : L10n.f("%@ (existing card)", account.name)
+    }
+
+    private var accountBinding: Binding<String> {
+        Binding(
+            get: { card.updateTarget?.accountID ?? "" },
+            set: { accountID in
+                if duplicate.card(inAccount: accountID) != nil {
+                    card.updateAccountID = accountID
+                } else {
+                    card.accountID = accountID
+                    card.groupID = AppSettings.shared.defaultGroups[accountID]
+                    card.saveMode = .create
+                }
+                card.recordDuplicateDecision()
             }
         )
     }

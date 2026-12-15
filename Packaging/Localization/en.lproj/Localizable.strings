@@ -64,9 +64,8 @@
 "Analyze selection" = "Analyze selection";
 "Capture screen area" = "Capture screen area";
 "Search contacts" = "Search contacts";
-"Keep them" = "Keep them";
-"Ask before deleting" = "Ask before deleting";
-"Delete them automatically" = "Delete them automatically";
+"Keep" = "Keep";
+"Ask" = "Ask";
 "Apple Intelligence analysis failed" = "Apple Intelligence analysis failed";
 "%@ — open the card to try again." = "%@ — open the card to try again.";
 "Card ready to review" = "Card ready to review";

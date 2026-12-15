@@ -229,9 +229,10 @@ enum DuplicateCleanup: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .keep: return L10n.t("Keep them")
-        case .ask: return L10n.t("Ask before deleting")
-        case .automatic: return L10n.t("Delete them automatically")
+        // Libellés courts : le menu prend la largeur du plus long, la ligne explique le reste.
+        case .keep: return L10n.t("Keep")
+        case .ask: return L10n.t("Ask")
+        case .automatic: return L10n.t("Delete")
         }
     }
 }

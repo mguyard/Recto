@@ -496,9 +496,6 @@
 "Let an assistant on this Mac send signatures to Recto." = "Un assistant de ce Mac envoie des signatures à Recto.";
 
 /* Nettoyage des doublons */
-"Keep them" = "Les garder";
-"Ask before deleting" = "Demander avant de supprimer";
-"Delete them automatically" = "Les supprimer automatiquement";
 "Duplicates in other accounts" = "Doublons dans d'autres comptes";
 "Cards of the same person in other accounts" = "Fiches de la même personne dans d'autres comptes";
 "When you save a person who also has a card in another account (iCloud, Google…), Recto can delete those other cards and keep only one. What you check in the combined card is carried over first; notes can't be. Never for the assistant's cards or Approve All." = "Quand vous enregistrez une personne qui a aussi une fiche dans un autre compte (iCloud, Google…), Recto peut supprimer ces autres fiches pour n'en garder qu'une. Ce que vous cochez dans la fiche réunie est repris d'abord ; les notes ne peuvent pas l'être. Jamais pour les fiches de l'assistant ni « Tout approuver ».";
@@ -523,3 +520,5 @@
 "The contact is saved with the values you kept. This card will be deleted from every device that uses its account. Its note, if it has one, is lost: Recto can't read it. Undo, in Recto's menu, creates it again without its note." = "Le contact est enregistré avec les valeurs que vous avez gardées. Cette fiche sera supprimée de tous les appareils qui utilisent son compte. Sa note, si elle en a une, sera perdue : Recto ne peut pas la lire. « Annuler », dans le menu de Recto, la recrée sans sa note.";
 "%@: a card of this person changed in Contacts. Check the combined card again." = "%@ : une fiche de cette personne a changé dans Contacts. Vérifiez à nouveau la fiche réunie.";
 "%@: other cards kept, Contacts couldn't write every value" = "%@ : autres fiches gardées, Contacts n'a pas pu écrire toutes les valeurs";
+"Keep" = "Garder";
+"Ask" = "Demander";

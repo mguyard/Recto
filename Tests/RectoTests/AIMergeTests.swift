@@ -35,6 +35,22 @@ struct AIMergeTests {
         #expect(person.organization == "")
     }
 
+    @Test("Nom réécrit sans accents par l'IA : l'orthographe du texte est gardée")
+    func keepsSourceSpelling() {
+        let text = "Sophie Sélection\nCheffe de produit\nExemple Digital\nsophie.selection@exemple.example"
+        let person = Self.merge(text).grounded(AIPersonValues(givenName: "Sophie", familyName: "Selection", jobTitle: "cheffe de produit"))
+        #expect(person.familyName == "Sélection")
+        #expect(person.jobTitle == "Cheffe de produit")
+    }
+
+    @Test("Orthographe du texte : trait d'union gardé, jamais à cheval sur deux lignes")
+    func sourceSpellingBounds() {
+        #expect(TextTools.sourceSpelling(of: "jean marc", in: "Jean-Marc Lefèvre") == "Jean-Marc")
+        #expect(TextTools.sourceSpelling(of: "Lefevre", in: "Jean-Marc Lefèvre") == "Lefèvre")
+        #expect(TextTools.sourceSpelling(of: "Exemple Digital", in: "Exemple\nDigital") == nil)
+        #expect(TextTools.sourceSpelling(of: "Absent", in: "Jean-Marc Lefèvre") == nil)
+    }
+
     @Test("Valeurs vides du modèle (N/A, inconnu) ignorées")
     func placeholdersDropped() {
         let person = Self.merge().grounded(AIPersonValues(givenName: "Claire", jobTitle: "N/A", city: "inconnu"))

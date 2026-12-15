@@ -138,6 +138,40 @@ enum TextTools {
             || (v.count >= 4 && source.contains(v))
     }
 
+    /// Orthographe exacte d'une valeur dans le texte : la suite de mots du texte qui lui est
+    /// identique aux accents, à la casse et à la ponctuation près, sur une seule ligne. L'IA
+    /// réécrit parfois un nom sans ses accents (« Selection » pour « Sélection ») ; le garde-fou
+    /// l'accepte, et c'est l'orthographe du texte qui doit être gardée. `nil` si introuvable.
+    static func sourceSpelling(of value: String, in source: String) -> String? {
+        let wanted = normalizeForMatch(value).split(separator: " ").map(String.init)
+        guard !wanted.isEmpty else { return nil }
+        for line in source.split(whereSeparator: \.isNewline) {
+            // Mots de la ligne (suites de lettres et chiffres) et leur place dans la ligne.
+            var words: [(text: String, range: Range<String.Index>)] = []
+            var start: String.Index?
+            var index = line.startIndex
+            while index <= line.endIndex {
+                let isWordCharacter = index < line.endIndex
+                    && line[index].unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) }
+                if isWordCharacter, start == nil { start = index }
+                if !isWordCharacter, let wordStart = start {
+                    words.append((String(line[wordStart..<index]), wordStart..<index))
+                    start = nil
+                }
+                if index == line.endIndex { break }
+                index = line.index(after: index)
+            }
+            guard words.count >= wanted.count else { continue }
+            for first in 0...(words.count - wanted.count) {
+                let candidate = words[first..<(first + wanted.count)]
+                if zip(candidate, wanted).allSatisfy({ normalizeForMatch($0.text) == $1 }) {
+                    return String(line[candidate.first!.range.lowerBound..<candidate.last!.range.upperBound])
+                }
+            }
+        }
+        return nil
+    }
+
     /// Même valeur, aux accents, à la casse et à la ponctuation près. Deux valeurs vides ne
     /// sont pas « la même valeur ».
     static func isSameValue(_ a: String, _ b: String) -> Bool {

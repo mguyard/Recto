@@ -12,6 +12,8 @@ enum CaptureOrigin {
     case vCard
     /// Action de l'app Raccourcis.
     case shortcut
+    /// Texte envoyé par un assistant (serveur MCP), avec la provenance qu'il a indiquée.
+    case mcp(source: String?)
     case manual
 
     /// Nom de la source, pour l'étiquette « Ajouté depuis %@ ».
@@ -24,6 +26,7 @@ enum CaptureOrigin {
         case .file(let name): return name
         case .vCard: return "vCard"
         case .shortcut: return L10n.t("Shortcuts")
+        case .mcp(let source): return source ?? "MCP"
         case .manual: return nil
         }
     }
@@ -36,6 +39,7 @@ enum CaptureOrigin {
         case .camera: return "iphone"
         case .file, .vCard: return "doc"
         case .shortcut: return "square.stack.3d.up"
+        case .mcp: return "point.3.connected.trianglepath.dotted"
         case .manual: return "square.and.pencil"
         }
     }
@@ -175,6 +179,8 @@ final class CaptureSession: Identifiable {
     let sourceText: String
     let origin: CaptureOrigin
     let startedAt: Date
+    /// Demande MCP d'où vient le texte (`submit_signatures`).
+    var submissionID: UUID?
 
     var cards: [CardModel] = []
     var selectedID: UUID? = nil
@@ -199,6 +205,12 @@ final class CaptureSession: Identifiable {
     }
 
     var isAnalyzing: Bool { aiState == .running }
+
+    /// Texte envoyé par un assistant (serveur MCP).
+    var isFromMCP: Bool {
+        if case .mcp = origin { return true }
+        return false
+    }
 
     /// Nom de la capture : fiches en attente, notifications.
     var title: String {

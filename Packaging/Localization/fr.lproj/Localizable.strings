@@ -463,3 +463,31 @@
 "Always shown on a new card." = "Toujours affichés sur une nouvelle fiche.";
 "Live status of each macOS permission." = "État en direct de chaque autorisation macOS.";
 "Update available" = "Mise à jour disponible";
+
+/* Serveur MCP */
+"%lld cards wait for your review: already in Contacts" = "%lld fiches attendent votre validation : déjà dans Contacts";
+"1 card waits for your review: already in Contacts" = "1 fiche attend votre validation : déjà dans Contacts";
+"%lld cards ready to review" = "%lld fiches prêtes à vérifier";
+"Sent by your assistant. Open them in Recto to check them before saving." = "Envoyées par votre assistant. Ouvrez-les dans Recto pour les vérifier avant de les enregistrer.";
+"Sent by an assistant (MCP)" = "Envoyée par un assistant (MCP)";
+"Waiting for analysis" = "En attente d'analyse";
+"Turn on the MCP server" = "Activer le serveur MCP";
+"An assistant on this Mac (Claude, Codex…) can send signatures to Recto, then save the cards you agree to. Everything stays on this Mac." = "Un assistant de ce Mac (Claude, Codex…) peut envoyer des signatures à Recto, puis enregistrer les fiches que vous acceptez. Tout reste sur ce Mac.";
+"Approve automatically" = "Approuver automatiquement";
+"Cards from the assistant are saved as soon as they are analyzed. People already in Contacts always wait for your review." = "Les fiches de l'assistant sont enregistrées dès leur analyse. Les personnes déjà dans Contacts attendent toujours votre validation.";
+"Where the assistant's contacts go" = "Où vont les contacts de l'assistant";
+"Set up your assistant" = "Configurer votre assistant";
+"1 card waiting for review" = "1 fiche en attente de validation";
+"%lld cards waiting for review" = "%lld fiches en attente de validation";
+"Cards sent by the assistant or kept for later, on this Mac." = "Fiches envoyées par l'assistant ou gardées pour plus tard, sur ce Mac.";
+"Delete All…" = "Tout supprimer…";
+"Delete all cards waiting for review?" = "Supprimer toutes les fiches en attente ?";
+"Delete All" = "Tout supprimer";
+"Contacts saved from the assistant's cards go to this account." = "Les contacts enregistrés depuis les fiches de l'assistant vont dans ce compte.";
+"Same as other cards" = "Comme les autres fiches";
+"Choose an account to put the assistant's contacts in a group." = "Choisissez un compte pour ranger les contacts de l'assistant dans un groupe.";
+"Optional: puts the assistant's contacts in this group." = "Facultatif : range les contacts de l'assistant dans ce groupe.";
+"For Claude Desktop, Cursor and most assistants: add it to their MCP settings file, then restart the assistant." = "Pour Claude Desktop, Cursor et la plupart des assistants : ajoutez-le à leur fichier de réglages MCP, puis relancez l'assistant.";
+"Run this command in Terminal, then start a new Claude Code session." = "Lancez cette commande dans le Terminal, puis ouvrez une nouvelle session Claude Code.";
+"Add these lines to ~/.codex/config.toml, then start a new Codex session." = "Ajoutez ces lignes à ~/.codex/config.toml, puis ouvrez une nouvelle session Codex.";
+"Let an assistant on this Mac send signatures to Recto." = "Un assistant de ce Mac envoie des signatures à Recto.";

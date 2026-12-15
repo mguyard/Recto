@@ -47,6 +47,8 @@ xcrun --find swift >/dev/null 2>&1 || fail "Installez Xcode 26 (App Store), puis
 # --- Compilation ---------------------------------------------------------------
 step "Compilation (première fois : téléchargement de PhoneNumberKit)…"
 swift build -c release --product "$APP_NAME"
+# Serveur MCP, rangé à côté de l'app (Contents/MacOS/recto-mcp) : l'assistant le lance.
+swift build -c release --product recto-mcp
 BIN_DIR="$(swift build -c release --show-bin-path)"
 
 # --- Assemblage du paquet .app --------------------------------------------------
@@ -54,6 +56,7 @@ step "Assemblage de $APP_NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
+cp "$BIN_DIR/recto-mcp" "$APP/Contents/MacOS/recto-mcp"
 
 # Version : celle de project.yml (MARKETING_VERSION), source unique avec le projet Xcode.
 VERSION="$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([0-9][0-9.]*\)"\{0,1\}.*/\1/p' project.yml | head -1)"
@@ -132,13 +135,16 @@ if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     step "Signature avec « $SIGN_IDENTITY »"
     TIMESTAMP="--timestamp=none"
     [[ "$SIGN_IDENTITY" == Developer\ ID* ]] && TIMESTAMP="--timestamp"
-    codesign --force --deep --options runtime $TIMESTAMP \
+    # recto-mcp d'abord (code imbriqué), sans les autorisations de l'app : il n'en utilise aucune.
+    codesign --force --options runtime $TIMESTAMP --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/recto-mcp"
+    codesign --force --options runtime $TIMESTAMP \
         --entitlements Packaging/Recto.entitlements --sign "$SIGN_IDENTITY" "$APP"
 else
     step "Signature locale (ad hoc)"
     echo "  Astuce : avec un certificat (voir le README, « Signature »), macOS ne"
     echo "  redemandera pas l'autorisation Accessibilité après chaque recompilation."
-    codesign --force --deep --entitlements Packaging/Recto.entitlements --sign - "$APP"
+    codesign --force --sign - "$APP/Contents/MacOS/recto-mcp"
+    codesign --force --entitlements Packaging/Recto.entitlements --sign - "$APP"
 fi
 codesign --verify --strict "$APP"
 

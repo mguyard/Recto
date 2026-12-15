@@ -72,6 +72,7 @@ extension CaptureOrigin {
         case .file(let name): return .init(kind: "file", detail: name)
         case .vCard: return .init(kind: "vCard")
         case .shortcut: return .init(kind: "shortcut")
+        case .mcp(let source): return .init(kind: "mcp", detail: source)
         case .manual: return .init(kind: "manual")
         }
     }
@@ -86,6 +87,7 @@ extension CaptureOrigin {
         case "file": self = .file(name: record.detail ?? "")
         case "vCard": self = .vCard
         case "shortcut": self = .shortcut
+        case "mcp": self = .mcp(source: record.detail)
         default: self = .manual
         }
     }
@@ -123,6 +125,7 @@ extension PendingCapture {
     init(session: CaptureSession, queuedAt: Date) {
         self.init(
             id: session.id,
+            submissionID: session.submissionID,
             origin: session.origin.record,
             sourceText: session.sourceText,
             startedAt: session.startedAt,
@@ -156,6 +159,8 @@ extension PendingCapture.Card {
                     return PendingCapture.MergeChoice(entryID: entryID, replacing: nil)
                 },
             duplicateIdentifier: card.duplicate?.identifier,
+            duplicateName: card.duplicate?.displayName,
+            duplicateReason: card.duplicate.map { "\($0.reason)" },
             duplicateDecision: card.duplicateDecision.map {
                 PendingCapture.DuplicateDecision(contactID: $0.contactID, fingerprint: $0.fingerprint)
             },
@@ -177,6 +182,7 @@ extension CaptureSession {
             id: capture.id, sourceText: capture.sourceText,
             origin: CaptureOrigin(record: capture.origin), startedAt: capture.startedAt
         )
+        session.submissionID = capture.submissionID
         var previous: [UUID: String] = [:]
         session.cards = capture.cards.map { record in
             let card = CardModel(id: record.id)

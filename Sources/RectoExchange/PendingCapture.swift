@@ -11,6 +11,8 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
 
     public var schema: Int
     public var id: UUID
+    /// Demande MCP d'où vient la capture (un texte envoyé par `submit_signatures`).
+    public var submissionID: UUID?
     public var origin: Origin
     public var sourceText: String
     /// Début de la capture.
@@ -23,11 +25,12 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
     public var cards: [Card]
 
     public init(
-        id: UUID, origin: Origin, sourceText: String, startedAt: Date, queuedAt: Date,
+        id: UUID, submissionID: UUID? = nil, origin: Origin, sourceText: String, startedAt: Date, queuedAt: Date,
         status: Status, analysis: Analysis, selectedCardID: UUID?, cards: [Card]
     ) {
         self.schema = Self.currentSchema
         self.id = id
+        self.submissionID = submissionID
         self.origin = origin
         self.sourceText = sourceText
         self.startedAt = startedAt
@@ -38,9 +41,11 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
         self.cards = cards
     }
 
-    /// `analyzing` : Recto s'est arrêté pendant l'analyse, elle reprend au lancement suivant.
+    /// `queued` : texte reçu, pas encore analysé (pas encore de fiche).
+    /// `analyzing` : analyse en cours, ou interrompue (arrêt de Recto, limite d'Apple Intelligence) :
+    /// elle reprend dès que possible.
     public enum Status: String, Codable, Sendable {
-        case analyzing, ready
+        case queued, analyzing, ready
     }
 
     /// D'où vient le texte : `kind` (selection, service, clipboard…) et son détail (nom de l'app, du fichier).
@@ -83,6 +88,9 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
         public var mergeChoices: [MergeChoice]
         /// Fiche Contacts repérée comme doublon lors de la dernière vérification.
         public var duplicateIdentifier: String?
+        /// Nom de cette fiche Contacts, et raison du rapprochement (`email`, `phone`, `name`).
+        public var duplicateName: String?
+        public var duplicateReason: String?
         /// Doublon tranché par l'utilisateur dans la fiche (mettre à jour ou créer, choix de fusion).
         public var duplicateDecision: DuplicateDecision?
         public var accountID: String
@@ -93,7 +101,8 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
         public init(
             id: UUID, draft: DraftSnapshot, edited: [String], included: Bool,
             saveMode: String, suggestedSaveMode: String, excludedFields: [String], excludedEntries: [UUID],
-            mergeChoices: [MergeChoice], duplicateIdentifier: String?, duplicateDecision: DuplicateDecision?,
+            mergeChoices: [MergeChoice], duplicateIdentifier: String?, duplicateName: String? = nil,
+            duplicateReason: String? = nil, duplicateDecision: DuplicateDecision?,
             accountID: String, groupID: String?, useLogo: Bool, replacePhoto: Bool
         ) {
             self.id = id
@@ -106,6 +115,8 @@ public struct PendingCapture: Codable, Sendable, Equatable, Identifiable {
             self.excludedEntries = excludedEntries
             self.mergeChoices = mergeChoices
             self.duplicateIdentifier = duplicateIdentifier
+            self.duplicateName = duplicateName
+            self.duplicateReason = duplicateReason
             self.duplicateDecision = duplicateDecision
             self.accountID = accountID
             self.groupID = groupID
@@ -170,6 +181,22 @@ public struct DraftSnapshot: Codable, Sendable, Equatable {
         self.dates = dates
         self.relations = relations
         self.addedFields = addedFields
+    }
+
+    /// Nom de la fiche : nom complet, sinon entreprise, sinon premier e-mail (`nil` si rien).
+    public var title: String? {
+        nameOrCompany ?? emails.first?.value
+    }
+
+    /// Nom complet, sinon entreprise ; jamais une coordonnée (sert aux traces gardées 7 jours).
+    public var nameOrCompany: String? {
+        let name = ["namePrefix", "givenName", "middleName", "familyName", "nameSuffix"]
+            .compactMap { text[$0]?.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        if !name.isEmpty { return name }
+        if let org = text["organizationName"]?.trimmingCharacters(in: .whitespaces), !org.isEmpty { return org }
+        return nil
     }
 
     public struct Labeled: Codable, Sendable, Equatable {

@@ -40,28 +40,36 @@ extension AppController {
     }
 
     /// Analyse qui continue sans fenêtre ; la fiche est réécrite dans la file à la fin.
-    private func park(_ engine: AnalysisEngine) {
+    func park(_ engine: AnalysisEngine) {
         let id = engine.session.id
         engine.isHeadless = true
         engine.onAIFinished = { [weak self] in self?.parkedAnalysisFinished(id) }
+        engine.onRateLimited = { [weak self] in self?.analysisRateLimited(id) }
         parkedEngines[id] = engine
     }
 
-    private func parkedAnalysisFinished(_ id: UUID) {
+    func parkedAnalysisFinished(_ id: UUID) {
         guard let engine = parkedEngines.removeValue(forKey: id) else { return }
         engine.onAIFinished = nil
-        if pending.store(engine.session) {
-            CardNotifications.shared.notifyFinished(engine.session)
+        engine.onRateLimited = nil
+        queueBackoffStep = 0
+        let session = engine.session
+        if session.isFromMCP {
+            // Texte d'un assistant : approbation automatique éventuelle, notification groupée.
+            mcpAnalysisFinished(session)
+        } else if pending.store(session) {
+            CardNotifications.shared.notifyFinished(session)
         } else {
+            queueSkipped.insert(id)
             HUD.show(L10n.t("This card could not be kept for later"), symbol: "exclamationmark.triangle")
         }
-        resumeNextInterruptedAnalysis()
+        analyzeNextInQueue()
         releaseResourcesIfIdle()
     }
 
     /// Capture relue depuis son fichier, avec son moteur : doublons revérifiés, analyse
     /// interrompue relancée. `headless` : sans fenêtre (pas de logo).
-    private func restore(_ capture: PendingCapture, headless: Bool) -> AnalysisEngine {
+    func restore(_ capture: PendingCapture, headless: Bool) -> AnalysisEngine {
         let (session, previous) = CaptureSession.restoring(capture)
         let engine = AnalysisEngine(session: session)
         engine.isHeadless = headless
@@ -82,7 +90,7 @@ extension AppController {
             engine.isHeadless = false
             engine.fetchLogos()
             present(engine.session, engine: engine)
-            resumeNextInterruptedAnalysis()
+            analyzeNextInQueue()
         } else if let capture = pending.capture(for: id) {
             let engine = restore(capture, headless: false)
             present(engine.session, engine: engine)
@@ -106,12 +114,16 @@ extension AppController {
         }
         pending.remove(id)
         CardNotifications.shared.remove(for: id)
-        resumeNextInterruptedAnalysis()
+        analyzeNextInQueue()
         releaseResourcesIfIdle()
     }
 
+    /// Plusieurs fiches : aucune analyse ne démarre (ni ne s'enregistre) entre deux suppressions.
     func discard(_ ids: some Sequence<UUID>) {
+        suspendQueue = true
         ids.forEach { discard($0) }
+        suspendQueue = false
+        analyzeNextInQueue()
     }
 
     /// Relance Apple Intelligence après un échec, fiche ouverte ou non.
@@ -134,29 +146,47 @@ extension AppController {
 
     // MARK: Lancement et arrêt de Recto
 
-    /// Au lancement : relit la file et relance une à une les analyses interrompues par
-    /// l'arrêt de Recto (une seule à la fois : le délai de chacune ne court que pendant
-    /// sa propre analyse).
+    /// Au lancement : relit la file, puis analyse un à un les textes en attente (assistant) et les
+    /// analyses interrompues par l'arrêt de Recto.
     func loadPendingCards() {
-        interruptedIDs = pending.load().map(\.id)
-        resumeNextInterruptedAnalysis()
+        _ = pending.load()
+        startMCP()
+        analyzeNextInQueue()
     }
 
-    /// Relance l'analyse interrompue suivante, si aucune autre ne tourne sans fenêtre.
-    private func resumeNextInterruptedAnalysis() {
-        guard parkedEngines.isEmpty else { return }
-        while !interruptedIDs.isEmpty {
-            let id = interruptedIDs.removeFirst()
-            // Rouverte ou rejetée entre-temps : déjà prise en charge.
-            guard sessionWindows[id] == nil, let capture = pending.capture(for: id) else { continue }
-            let engine = restore(capture, headless: true)
-            if engine.session.isAnalyzing {
+    /// Analyse suivante de la file, sans fenêtre : une seule à la fois (le délai de chacune ne
+    /// court que pendant sa propre analyse), la plus ancienne d'abord. Rien tant qu'une autre
+    /// tourne sans fenêtre ou qu'Apple Intelligence a demandé une pause.
+    func analyzeNextInQueue() {
+        guard parkedEngines.isEmpty, queueResumeTimer == nil, !suspendQueue else { return }
+        let candidates = pending.summaries
+            .filter { ($0.state == .queued || $0.state == .analyzing) && sessionWindows[$0.id] == nil }
+            .filter { !queueSkipped.contains($0.id) }
+            .sorted { $0.queuedAt < $1.queuedAt }
+        for summary in candidates {
+            guard let capture = pending.capture(for: summary.id) else { continue }
+            let engine: AnalysisEngine
+            if capture.status == .queued {
+                // Texte reçu d'un assistant : première analyse.
+                let (session, _) = CaptureSession.restoring(capture)
+                engine = AnalysisEngine(session: session)
                 park(engine)
-                return
+                engine.start()
+            } else {
+                // Analyse interrompue : reprise sur les fiches telles quelles (champs corrigés gardés).
+                engine = restore(capture, headless: true)
+                park(engine)
             }
-            // Apple Intelligence désactivée ou indisponible entre-temps : la fiche est prête.
-            pending.store(engine.session)
+            if engine.session.isAnalyzing {
+                // Fichier impossible à réécrire : la capture est écartée, sinon la file la reprendrait sans fin.
+                if !pending.store(engine.session) { queueSkipped.insert(summary.id) }
+            } else {
+                // Apple Intelligence désactivée ou indisponible : la fiche est prête tout de suite.
+                parkedAnalysisFinished(engine.session.id)
+            }
+            return
         }
+        queueBecameIdle()
     }
 
     /// Arrêt de Recto : l'état actuel des fiches de la file (ouvertes ou en analyse) est écrit,
@@ -178,7 +208,8 @@ extension AppController {
     /// doublon. Un seul enregistrement, annulable en une fois. Les autres restent en attente.
     /// - Parameter ids: fiches sélectionnées ; `nil` pour toutes les fiches de la file.
     func approveReadyCards(among ids: Set<UUID>? = nil) {
-        guard !isApproving else { return }
+        // Une demande de l'assistant est en cours : elle relit les mêmes fiches.
+        guard !isApproving, !isHandlingRequests else { return }
         guard contacts.isAuthorized else {
             Task {
                 if await contacts.requestAccess() {
@@ -218,7 +249,7 @@ extension AppController {
                 let failuresBefore = outcome.failures.count
                 saveCards(of: session, into: &outcome)
                 if outcome.failures.count == failuresBefore {
-                    pending.remove(session.id)
+                    pending.remove(session.id, saved: session)
                 } else {
                     // Échec partiel : les personnes déjà enregistrées sont décochées, pour ne pas
                     // être créées une seconde fois ; les autres restent en attente.
@@ -231,11 +262,13 @@ extension AppController {
             isApproving = false
             releaseResourcesIfIdle()
             showApprovalResult(outcome, toReview: toReview)
+            // Demandes de l'assistant arrivées pendant l'enregistrement.
+            if requestsPending { processQueueFolders() }
         }
     }
 
     /// Doublons revérifiés juste avant d'enregistrer : Contacts a pu changer depuis l'analyse.
-    private func isApprovable(_ session: CaptureSession) -> Bool {
+    func isApprovable(_ session: CaptureSession) -> Bool {
         let cards = session.includedCards
         guard !cards.isEmpty else { return false }
         return cards.allSatisfy { card in

@@ -18,10 +18,26 @@ final class AppController {
     var parkedEngines: [UUID: AnalysisEngine] = [:]
     /// Fenêtre des fiches en attente : n'existe que le temps qu'elle est ouverte.
     var pendingWindow: PendingCardsWindowController?
-    /// Analyses interrompues par l'arrêt de Recto, relancées une à une au lancement.
-    var interruptedIDs: [UUID] = []
     /// « Tout approuver » en cours (recherche des logos, enregistrement).
     var isApproving = false
+    /// File d'analyse en pause : Apple Intelligence a limité les demandes. Minuteur de reprise,
+    /// qui n'existe que pendant la pause (AppController+MCP).
+    var queueResumeTimer: Timer?
+    var queueBackoffStep = 0
+    /// Bilan des textes d'un assistant analysés depuis que la file s'est remise en route.
+    var mcpRun = MCPRun()
+    /// Notification distribuée de recto-mcp, écoutée seulement quand le serveur MCP est activé.
+    var mcpObserver: NSObjectProtocol?
+    /// Retour au premier plan : une file en pause reprend.
+    var activationObserver: NSObjectProtocol?
+    /// Suppression de plusieurs fiches en cours : pas d'analyse lancée entre deux suppressions.
+    var suspendQueue = false
+    /// Demandes de l'assistant traitées une à la fois ; une nouvelle notification pendant le
+    /// traitement le fait reprendre à la fin.
+    var isHandlingRequests = false
+    var requestsPending = false
+    /// Captures que la file n'a pas pu réécrire (disque plein…) : ignorées jusqu'au prochain lancement.
+    var queueSkipped: Set<UUID> = []
     private var settingsWindow: SettingsWindowController?
     /// Présentation : n'existe que le temps que sa fenêtre est ouverte.
     private var onboardingWindow: OnboardingWindowController?
@@ -261,8 +277,10 @@ final class AppController {
         let controller = SessionWindowController(session: session, engine: engine) { [weak self] id, reason in
             self?.sessionWindowClosed(id, reason: reason)
         }
-        // Fiche à l'écran : ni notification de fin d'analyse, ni écriture dans la file.
+        // Fiche à l'écran : ni notification de fin d'analyse, ni écriture dans la file ; une limite
+        // d'Apple Intelligence y est un échec ordinaire (« Réessayer »).
         engine.onAIFinished = nil
+        engine.onRateLimited = nil
         sessionWindows[session.id] = controller
         if pending.contains(session.id) { pending.markOpen(session.id) }
         controller.show(cascadeIndex: sessionWindows.count - 1)
@@ -305,7 +323,7 @@ final class AppController {
         if outcome.failures.isEmpty {
             session.didSave = true
             // Fiche de la file : retirée tout de suite, sans attendre la fermeture de la fenêtre.
-            pending.remove(session.id)
+            pending.remove(session.id, saved: session)
             if openAfter, let first = outcome.saved.first { contacts.openInContacts(first) }
             var message = outcome.saved.count > 1 ? L10n.f("%lld contacts saved", outcome.saved.count) : L10n.t("Contact saved")
             if !outcome.skipped.isEmpty {

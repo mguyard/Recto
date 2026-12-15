@@ -4,7 +4,7 @@ import SwiftUI
 // Sections de la fenêtre de réglages (SettingsView). Chaque réglage s'enregistre aussitôt.
 
 /// Tuile des lignes de réglages.
-private func rowTile(_ symbol: String, _ colors: [Color]) -> AnyView {
+func rowTile(_ symbol: String, _ colors: [Color]) -> AnyView {
     AnyView(AppTile(symbol: symbol, colors: colors, size: 30))
 }
 
@@ -20,7 +20,7 @@ private struct PaneFootnote: View {
 }
 
 /// Titre d'un groupe.
-private struct PaneSection: View {
+struct PaneSection: View {
     let title: String
     var body: some View {
         Text(title).font(.caption.weight(.bold)).foregroundStyle(.secondary)

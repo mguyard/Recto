@@ -44,7 +44,10 @@ private struct PendingRow: View {
             PendingStatusIcon(summary: summary)
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(summary.title).font(.callout.weight(.medium)).lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(summary.title).font(.callout.weight(.medium)).lineLimit(1)
+                    if summary.isFromMCP { MCPBadge() }
+                }
                 Text(summary.statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 4)
@@ -72,12 +75,25 @@ private struct PendingRow: View {
     }
 }
 
-/// État d'une fiche en attente : analyse en cours, échec, déjà dans Contacts, prête.
+/// Fiche envoyée par un assistant (serveur MCP).
+struct MCPBadge: View {
+    var body: some View {
+        Image(systemName: "point.3.connected.trianglepath.dotted")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .help(L10n.t("Sent by an assistant (MCP)"))
+            .accessibilityLabel(L10n.t("Sent by an assistant (MCP)"))
+    }
+}
+
+/// État d'une fiche en attente : en file, analyse en cours, échec, déjà dans Contacts, prête.
 struct PendingStatusIcon: View {
     let summary: PendingCards.Summary
 
     var body: some View {
         switch summary.state {
+        case .queued:
+            Image(systemName: "clock").foregroundStyle(.secondary).accessibilityHidden(true)
         case .analyzing:
             ProgressView().controlSize(.small)
         case .failed:
@@ -94,6 +110,7 @@ struct PendingStatusIcon: View {
 extension PendingCards.Summary {
     var statusText: String {
         switch state {
+        case .queued: return L10n.t("Waiting for analysis")
         case .analyzing: return L10n.t("Analyzing with Apple Intelligence…")
         case .failed: return L10n.t("Apple Intelligence failed, local analysis kept.")
         case .ready: return hasDuplicate ? L10n.t("Already in your contacts") : L10n.t("Ready to review")

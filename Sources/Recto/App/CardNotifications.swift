@@ -8,6 +8,9 @@ final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = CardNotifications()
 
     nonisolated private static let sessionKey = "session"
+    /// Notification groupée (textes d'un assistant) : un clic ouvre la fenêtre des fiches en attente.
+    nonisolated private static let batchKey = "batch"
+    nonisolated private static let batchIdentifier = "mcp-batch"
     private var center: UNUserNotificationCenter { .current() }
 
     /// À appeler au lancement : le délégué doit être en place avant tout clic sur une notification.
@@ -36,6 +39,25 @@ final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
         center.add(UNNotificationRequest(identifier: session.id.uuidString, content: content, trigger: nil))
     }
 
+    /// Fin d'analyse des textes envoyés par un assistant : une seule notification pour tout le lot.
+    func notifyBatch(ready: Int, saved: Int, kept: Int) {
+        let content = UNMutableNotificationContent()
+        if saved > 0 {
+            content.title = saved > 1 ? L10n.f("%lld contacts saved", saved) : L10n.t("Contact saved")
+            if kept > 0 {
+                content.body = kept > 1 ? L10n.f("%lld cards wait for your review: already in Contacts", kept)
+                    : L10n.t("1 card waits for your review: already in Contacts")
+            }
+        } else {
+            let count = ready + kept
+            content.title = count > 1 ? L10n.f("%lld cards ready to review", count) : L10n.t("Card ready to review")
+            content.body = L10n.t("Sent by your assistant. Open them in Recto to check them before saving.")
+        }
+        content.sound = .default
+        content.userInfo = [Self.batchKey: true]
+        center.add(UNNotificationRequest(identifier: Self.batchIdentifier, content: content, trigger: nil))
+    }
+
     /// La fiche est rouverte ou abandonnée : sa notification n'a plus lieu d'être.
     func remove(for id: UUID) {
         center.removeDeliveredNotifications(withIdentifiers: [id.uuidString])
@@ -45,8 +67,10 @@ final class CardNotifications: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let value = response.notification.request.content.userInfo[Self.sessionKey] as? String
-        if let value, let id = UUID(uuidString: value) {
+        let userInfo = response.notification.request.content.userInfo
+        if userInfo[Self.batchKey] != nil {
+            Task { @MainActor in AppController.shared.openPendingCards() }
+        } else if let value = userInfo[Self.sessionKey] as? String, let id = UUID(uuidString: value) {
             Task { @MainActor in AppController.shared.reopen(id) }
         }
         completionHandler()

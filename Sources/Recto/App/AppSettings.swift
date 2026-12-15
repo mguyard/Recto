@@ -71,6 +71,10 @@ final class AppSettings: ObservableObject {
         static let defaultGroups = "defaultGroups"
         static let autoCheckUpdates = "autoCheckUpdates"
         static let receiveBetaUpdates = "receiveBetaUpdates"
+        static let mcpEnabled = "mcpEnabled"
+        static let mcpAutoApprove = "mcpAutoApprove"
+        static let mcpAccountID = "mcpAccountID"
+        static let mcpGroupID = "mcpGroupID"
     }
 
     @Published var useAI: Bool { didSet { defaults.set(useAI, forKey: Key.useAI) } }
@@ -103,6 +107,14 @@ final class AppSettings: ObservableObject {
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) } }
     /// Proposer aussi les versions bêta (préversions GitHub). Désactivé par défaut.
     @Published var receiveBetaUpdates: Bool { didSet { defaults.set(receiveBetaUpdates, forKey: Key.receiveBetaUpdates) } }
+    /// Serveur MCP : un assistant de ce Mac peut envoyer des textes à Recto. Désactivé par défaut.
+    @Published var mcpEnabled: Bool { didSet { defaults.set(mcpEnabled, forKey: Key.mcpEnabled) } }
+    /// Fiches de l'assistant enregistrées dès leur analyse, sauf doublon. Désactivé par défaut.
+    @Published var mcpAutoApprove: Bool { didSet { defaults.set(mcpAutoApprove, forKey: Key.mcpAutoApprove) } }
+    /// Compte des fiches de l'assistant ; vide : le même que pour les autres fiches.
+    @Published var mcpAccountID: String { didSet { defaults.set(mcpAccountID, forKey: Key.mcpAccountID) } }
+    /// Groupe des fiches de l'assistant ; vide : aucun.
+    @Published var mcpGroupID: String { didSet { defaults.set(mcpGroupID, forKey: Key.mcpGroupID) } }
     /// Groupe par défaut pour chaque compte : [identifiant du compte : identifiant du groupe].
     @Published var defaultGroups: [String: String] { didSet { defaults.set(defaultGroups, forKey: Key.defaultGroups) } }
 
@@ -122,7 +134,11 @@ final class AppSettings: ObservableObject {
             Key.interfaceLanguage: "system",
             Key.didOnboard: false,
             Key.autoCheckUpdates: true,
-            Key.receiveBetaUpdates: false
+            Key.receiveBetaUpdates: false,
+            Key.mcpEnabled: false,
+            Key.mcpAutoApprove: false,
+            Key.mcpAccountID: "",
+            Key.mcpGroupID: ""
         ])
         useAI = defaults.bool(forKey: Key.useAI)
         aiTimeout = defaults.integer(forKey: Key.aiTimeout)
@@ -136,6 +152,10 @@ final class AppSettings: ObservableObject {
         didOnboard = defaults.bool(forKey: Key.didOnboard)
         autoCheckUpdates = defaults.bool(forKey: Key.autoCheckUpdates)
         receiveBetaUpdates = defaults.bool(forKey: Key.receiveBetaUpdates)
+        mcpEnabled = defaults.bool(forKey: Key.mcpEnabled)
+        mcpAutoApprove = defaults.bool(forKey: Key.mcpAutoApprove)
+        mcpAccountID = defaults.string(forKey: Key.mcpAccountID) ?? ""
+        mcpGroupID = defaults.string(forKey: Key.mcpGroupID) ?? ""
         defaultGroups = (defaults.dictionary(forKey: Key.defaultGroups) as? [String: String]) ?? [:]
 
         if let raw = defaults.array(forKey: Key.template) as? [String] {

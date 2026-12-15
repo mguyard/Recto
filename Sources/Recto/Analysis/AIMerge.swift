@@ -100,7 +100,8 @@ struct AIMerge {
         func keep(_ value: String?) -> String {
             let v = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !v.isEmpty, !TextTools.isPlaceholder(v), isGrounded(v) else { return "" }
-            return v
+            // L'orthographe du texte fait foi (accents que l'IA a pu perdre).
+            return TextTools.sourceSpelling(of: v, in: source) ?? v
         }
         var person = Person()
         person.givenName = keep(p.givenName)

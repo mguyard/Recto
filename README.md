@@ -90,6 +90,23 @@ Step 2 still applies the first time you open it.
 > [!NOTE]
 > Recto is signed, but not notarized by Apple (notarization requires a paid membership). That is what triggers the warning the first time you open it.
 
+### Beta version
+
+To try the next features before they are released, install a beta instead of the stable version. It may contain bugs; see [Beta versions](#beta-versions) for updates, feedback and going back.
+
+- **.dmg:** on the [Releases page](https://github.com/mguyard/Recto/releases), open the latest release marked "Pre-release", download its `Recto.dmg` and install it as above. It replaces the stable version, with the same settings and permissions.
+- **Homebrew:**
+
+  ```bash
+  brew uninstall --cask recto                # only if the stable version is installed with Homebrew
+  brew update
+  brew tap mguyard/tap
+  brew trust --cask mguyard/tap/recto@beta
+  brew install --cask recto@beta
+  ```
+
+- **Recto already installed:** turn on **Receive beta versions** in **Settings › About**; Recto then announces betas.
+
 ## Getting started
 
 When it first opens, Recto shows a short welcome tour: what it can do, the permissions to grant and the main settings, each with a live demo. Settings changed there apply right away. You can skip it, and show it again from **Settings › General › Welcome tour**. If Recto quits during the tour (for example when macOS asks to reopen it after you allow Screen Recording), the tour resumes at the same page next time. Four permissions are useful (details in [Permissions](#permissions)):
@@ -281,7 +298,7 @@ The contacts you saved stay in Contacts.
 
 Betas let you try the next features before everyone else. They may contain bugs: tell us what you find in a [beta feedback](https://github.com/mguyard/Recto/issues/new?template=beta_feedback.yml). A beta replaces the stable version and keeps your settings and permissions.
 
-- **Getting betas:** turn on **Receive beta versions** in **Settings › About**: Recto then also announces betas. With Homebrew: `brew uninstall --cask recto && brew install --cask mguyard/tap/recto@beta`, then `brew update && brew upgrade` as usual. Betas are also on the [Releases page](https://github.com/mguyard/Recto/releases), marked "Pre-release".
+- **Getting betas:** turn on **Receive beta versions** in **Settings › About**: Recto then also announces betas. To install a beta (.dmg or Homebrew), see [Beta version](#beta-version) under Installation; with Homebrew, `brew update && brew upgrade` then updates it as usual.
 - **While you use a beta,** Recto offers the next betas and the stable version that follows them, even with the setting off. With Homebrew, `recto@beta` moves on to the stable version too.
 - **Going back to the stable version:** turn the setting off, then install the [latest stable version](https://github.com/mguyard/Recto/releases/latest/download/Recto.dmg) over the beta. With Homebrew: `brew uninstall --cask recto@beta && brew install --cask recto`. Data that a beta saved in a newer format is ignored by an older version, never deleted.
 

@@ -84,8 +84,8 @@ SHA256="$(shasum -a 256 "$ASSET" | cut -d' ' -f1)"
 step "Publication de la Release $TAG"
 if (( BETA )); then
     CASK="recto@beta"
-    BREW_EN="\`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto@beta && brew install --cask recto@beta\` (uninstall the stable version first: \`brew uninstall --cask recto\`), or \`brew update && brew upgrade\` to update"
-    BREW_FR="\`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto@beta && brew install --cask recto@beta\` (désinstallez d'abord la version stable : \`brew uninstall --cask recto\`), ou \`brew update && brew upgrade\` pour mettre à jour"
+    BREW_EN="\`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto@beta && brew install --cask recto@beta\`, or \`brew update && brew upgrade\` to update. Homebrew installs one Recto at a time: if your stable version came from Homebrew, run \`brew uninstall --cask recto\` first; your settings and permissions are kept"
+    BREW_FR="\`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto@beta && brew install --cask recto@beta\`, ou \`brew update && brew upgrade\` pour mettre à jour. Homebrew n'installe qu'un Recto à la fois : si votre version stable vient de Homebrew, lancez d'abord \`brew uninstall --cask recto\` ; vos réglages et vos autorisations sont conservés"
 else
     CASK="recto"
     BREW_EN="\`brew update && brew tap mguyard/tap && brew trust --cask mguyard/tap/recto && brew install --cask recto\`, or \`brew update && brew upgrade\` to update"

@@ -96,6 +96,9 @@
 "Analyzed text · %@" = "Texte analysé · %@";
 "Analyzed text" = "Texte analysé";
 "The existing card will be updated in its own account." = "La fiche existante sera mise à jour dans son compte.";
+"Linked cards in %@" = "Fiches liées dans %@";
+"%@ (existing card)" = "%@ (fiche existante)";
+"The card in this account will be updated. Choose another account to create a new card there." = "La fiche de ce compte sera mise à jour. Choisissez un autre compte pour y créer une nouvelle fiche.";
 "Cancel" = "Annuler";
 "Save and open in Contacts (⌘↩)" = "Enregistrer et ouvrir dans Contacts (⌘↩)";
 "Save %lld contacts" = "Enregistrer %lld contacts";

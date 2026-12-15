@@ -137,10 +137,13 @@
 "Allow access to Contacts…" = "Allow access to Contacts…";
 "Exchange accounts don't support groups on macOS." = "Exchange accounts don't support groups on macOS.";
 "No groups in this account. Create them in the Contacts app." = "No groups in this account. Create them in the Contacts app.";
+"The card in this account will be updated. Choose another account to create a new card there." = "The card in this account will be updated. Choose another account to create a new card there.";
+"%@ (existing card)" = "%@ (existing card)";
 "LinkedIn profile copied" = "LinkedIn profile copied";
 "Ignore" = "Ignore";
 "Add" = "Add";
 "Already in your contacts" = "Already in your contacts";
+"Linked cards in %@" = "Linked cards in %@";
 "Show" = "Show";
 "Update existing card" = "Update existing card";
 "Create a new card" = "Create a new card";

@@ -139,6 +139,21 @@ struct PendingStoreTests {
         #expect(release != debug)
     }
 
+    @Test("Fichier écrit avant le choix de la fiche liée : relu, choix par défaut")
+    func fileWithoutUpdateAccount() throws {
+        var capture = Self.sample()
+        capture.cards[0].updateAccountID = "account-2"
+        let data = try PendingStore.encoder.encode(capture)
+        var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var cards = try #require(object["cards"] as? [[String: Any]])
+        #expect(cards[0]["updateAccountID"] as? String == "account-2")
+        cards[0].removeValue(forKey: "updateAccountID")
+        object["cards"] = cards
+        let decoded = try PendingStore.decode(JSONSerialization.data(withJSONObject: object))
+        #expect(decoded.cards[0].updateAccountID == nil)
+        #expect(decoded.cards[0].accountID == "account")
+    }
+
     @Test("Dates en ISO 8601, lues aussi sans millisecondes")
     func isoDates() throws {
         let data = try PendingStore.encoder.encode(Self.sample())

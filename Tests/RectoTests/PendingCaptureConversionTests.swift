@@ -39,6 +39,7 @@ struct PendingCaptureConversionTests {
         claire.duplicateDecision = DuplicateDecision(contactID: "CONTACT-1", fingerprint: "abc")
         claire.accountID = "account-1"
         claire.groupID = "group-1"
+        claire.updateAccountID = "account-2"
         claire.useLogo = false
         claire.replacePhoto = true
 
@@ -80,6 +81,7 @@ struct PendingCaptureConversionTests {
         #expect(a.duplicateDecision == b.duplicateDecision)
         #expect(a.accountID == b.accountID)
         #expect(a.groupID == b.groupID)
+        #expect(a.updateAccountID == b.updateAccountID)
         #expect(a.useLogo == b.useLogo)
         #expect(a.replacePhoto == b.replacePhoto)
     }

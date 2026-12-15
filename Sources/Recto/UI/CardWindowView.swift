@@ -117,8 +117,8 @@ private struct CardEditor: View {
                     DuplicateBanner(card: card, duplicate: duplicate)
                 }
 
-                if card.saveMode == .update, let duplicate = card.duplicate {
-                    ChangesSection(card: card, existing: duplicate.contact)
+                if card.saveMode == .update, let existing = card.existingContact {
+                    ChangesSection(card: card, existing: existing)
                 }
 
                 ForEach(FieldSection.allCases) { section in

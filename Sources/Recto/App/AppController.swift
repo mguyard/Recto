@@ -355,7 +355,8 @@ final class AppController {
 
             let target: ContactsService.Target
             if card.saveMode == .update, let duplicate = card.duplicate {
-                target = .update(identifier: duplicate.identifier)
+                // La fiche réelle choisie : le contact réuni n'est pas modifiable par l'app Contacts.
+                target = .update(identifier: card.updateTarget?.identifier ?? duplicate.identifier)
             } else {
                 let supportsGroups = contacts.account(withID: card.accountID)?.supportsGroups ?? false
                 target = .create(accountID: card.accountID, groupID: supportsGroups ? card.groupID : nil)
@@ -363,8 +364,8 @@ final class AppController {
             var options = ContactsService.SaveOptions()
             options.excludedFields = card.excludedFields
             options.excludedEntries = card.excludedEntries
-            if card.saveMode == .update, let duplicate = card.duplicate {
-                let changes = MergePlanner.changes(from: card.draft, to: duplicate.contact)
+            if card.saveMode == .update, let existing = card.existingContact {
+                let changes = MergePlanner.changes(from: card.draft, to: existing)
                 options.replacements = MergePlanner.replacements(for: changes, choices: card.mergeChoices)
             }
             options.originLabel = card.saveMode == .create ? originLabel : nil
@@ -379,7 +380,9 @@ final class AppController {
                 outcome.skipped += result.skipped.filter { !$0.isEmpty }
                 card.savedIdentifier = id
                 outcome.saved.append(id)
-                settings.rememberContact(id)
+                // La recherche liste les contacts unifiés : une fiche liée mise à jour y figure sous
+                // l'identifiant du contact qui la réunit à ses autres fiches.
+                settings.rememberContact(updatedID != nil ? (card.duplicate?.identifier ?? id) : id)
                 // Sans état « avant » d'une fiche mise à jour, l'annulation la supprimerait : pas d'annulation.
                 if let after = contacts.snapshot(id), updatedID == nil || before != nil {
                     outcome.undoEntries.append(SaveRecord.Entry(identifier: id, name: card.title, before: before, after: after))

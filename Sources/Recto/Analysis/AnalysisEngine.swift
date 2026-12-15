@@ -395,6 +395,8 @@ final class AnalysisEngine {
         if card.duplicate?.identifier != previous || card.saveMode == card.suggestedSaveMode {
             card.saveMode = suggested
         }
+        // Le compte choisi parmi les fiches liées valait pour l'ancien doublon.
+        if card.duplicate?.identifier != previous { card.updateAccountID = nil }
         card.suggestedSaveMode = suggested
     }
 

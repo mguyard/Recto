@@ -113,14 +113,30 @@ struct GroupInfo: Identifiable, Hashable {
 /// Contact déjà présent dans Contacts et correspondant à la fiche analysée.
 struct DuplicateMatch {
     enum Reason { case email, phone, name }
+    /// Contact tel que Contacts le présente : fiches liées réunies.
     let contact: CNContact
     let reason: Reason
+    /// Fiches réelles réunies dans `contact` : une seule, sauf si la personne a des fiches
+    /// liées dans plusieurs comptes. Vide si elles n'ont pas pu être lues.
+    var cards: [LinkedCard] = []
 
     var identifier: String { contact.identifier }
 
-    /// Photo de la fiche existante (vignette de préférence), s'il y en a une.
-    var photo: Data? {
-        contact.thumbnailImageData ?? ContactsService.photoData(of: contact)
+    /// La personne a une fiche dans plusieurs comptes.
+    var isLinked: Bool { cards.count > 1 }
+
+    /// Fiche liée de ce compte, s'il y en a une.
+    func card(inAccount accountID: String?) -> LinkedCard? {
+        guard let accountID, !accountID.isEmpty else { return nil }
+        return cards.first { $0.accountID == accountID }
+    }
+
+    /// Fiche complétée par défaut (voir `LinkedCardPicker`).
+    func defaultCard(preferredAccount: String) -> LinkedCard? {
+        let candidates = cards.map {
+            LinkedCardPicker.Candidate(accountID: $0.accountID, isExchange: $0.isExchange, containsMatch: $0.containsMatch)
+        }
+        return LinkedCardPicker.pick(candidates, preferredAccount: preferredAccount).map { cards[$0] }
     }
 
     /// Mettre à jour la fiche existante est-il le bon choix par défaut ? Un numéro commun ne
@@ -155,6 +171,8 @@ final class ContactsService: ObservableObject {
     let store = CNContactStore()
     @Published private(set) var status: CNAuthorizationStatus = CNContactStore.authorizationStatus(for: .contacts)
     @Published private(set) var accounts: [AccountInfo] = []
+    /// Compte de chaque fiche liée déjà rencontrée (identifiant de fiche → identifiant de compte).
+    private var cardAccounts: [String: String] = [:]
 
     var isAuthorized: Bool { status == .authorized }
 
@@ -257,16 +275,22 @@ final class ContactsService: ObservableObject {
     func findDuplicate(for draft: ContactDraft) -> DuplicateMatch? {
         guard isAuthorized else { return nil }
         for email in draft.emails.map(\.value) where email.contains("@") {
-            let predicate = CNContact.predicateForContacts(matchingEmailAddress: email.trimmingCharacters(in: .whitespaces))
+            let address = email.trimmingCharacters(in: .whitespaces)
+            let predicate = CNContact.predicateForContacts(matchingEmailAddress: address)
             if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys).first {
-                return DuplicateMatch(contact: contact, reason: .email)
+                return match(contact, reason: .email) { card in
+                    card.emailAddresses.contains { ($0.value as String).trimmingCharacters(in: .whitespaces).lowercased() == address.lowercased() }
+                }
             }
         }
         // Standard et fax sont partagés par toute une entreprise : ils ne désignent personne.
         for phone in draft.phones where !Self.sharedLineLabels.contains(phone.label) && TextTools.digits(phone.value).count >= 8 {
             let predicate = CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: phone.value))
             if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys).first {
-                return DuplicateMatch(contact: contact, reason: .phone)
+                let tail = TextTools.digits(phone.value).suffix(8)
+                return match(contact, reason: .phone) { card in
+                    card.phoneNumbers.contains { TextTools.digits($0.value.stringValue).suffix(8) == tail }
+                }
             }
         }
         let given = draft.value(.givenName).trimmingCharacters(in: .whitespaces)
@@ -275,13 +299,67 @@ final class ContactsService: ObservableObject {
             let predicate = CNContact.predicateForContacts(matchingName: "\(given) \(family)")
             let candidates = (try? store.unifiedContacts(matching: predicate, keysToFetch: Self.keys)) ?? []
             let g = TextTools.normalizeForMatch(given), f = TextTools.normalizeForMatch(family)
-            if let contact = candidates.first(where: {
+            let sameName: (CNContact) -> Bool = {
                 TextTools.normalizeForMatch($0.givenName) == g && TextTools.normalizeForMatch($0.familyName) == f
-            }) {
-                return DuplicateMatch(contact: contact, reason: .name)
+            }
+            if let contact = candidates.first(where: sameName) {
+                return match(contact, reason: .name, containing: sameName)
             }
         }
         return nil
+    }
+
+    /// Doublon trouvé, avec ses fiches réelles. `containing` dit si une fiche contient la
+    /// valeur reconnue : c'est elle que Recto complète.
+    private func match(_ contact: CNContact, reason: DuplicateMatch.Reason,
+                       containing: (CNContact) -> Bool) -> DuplicateMatch {
+        let found = linkedCards(of: contact.identifier)
+        let cards = found.map { card in
+            // Le compte ne sert qu'à choisir entre fiches liées : inutile (et coûteux) pour une seule.
+            let account = found.count > 1 ? account(ofCard: card.identifier) : nil
+            return LinkedCard(contact: card, accountID: account?.id ?? "",
+                              isExchange: account?.type == .exchange, containsMatch: containing(card))
+        }
+        return DuplicateMatch(contact: contact, reason: reason, cards: cards)
+    }
+
+    /// Fiches réelles réunies dans un contact (une seule s'il n'est lié à aucune autre).
+    private func linkedCards(of identifier: String) -> [CNContact] {
+        let request = CNContactFetchRequest(keysToFetch: Self.keys)
+        request.unifyResults = false
+        request.predicate = CNContact.predicateForContacts(withIdentifiers: [identifier])
+        var cards: [CNContact] = []
+        try? store.enumerateContacts(with: request) { card, _ in cards.append(card) }
+        return cards
+    }
+
+    /// Compte d'une fiche. Une fiche Exchange appartient aussi à un dossier (« :ABGroup ») :
+    /// seul le conteneur listé dans les comptes compte.
+    /// Mémorisé : la recherche prend ~75 ms par fiche et se répète à chaque étape de l'analyse,
+    /// alors qu'une fiche ne change jamais de compte.
+    private func account(ofCard identifier: String) -> AccountInfo? {
+        if let id = cardAccounts[identifier] { return account(withID: id) }
+        let predicate = CNContainer.predicateForContainerOfContact(withIdentifier: identifier)
+        let containers = (try? store.containers(matching: predicate)) ?? []
+        let account = containers.lazy.compactMap { self.account(withID: $0.identifier) }.first
+        if let account { cardAccounts[identifier] = account.id }
+        return account
+    }
+
+    /// Fiche réelle portant cet identifiant, sans ses fiches liées (`unifiedContact` les
+    /// réunirait). Un identifiant de contact réuni donne le contact réuni.
+    private func card(withIdentifier identifier: String) throws -> CNContact {
+        let request = CNContactFetchRequest(keysToFetch: Self.keys)
+        request.unifyResults = false
+        request.predicate = CNContact.predicateForContacts(withIdentifiers: [identifier])
+        var found: CNContact?
+        try store.enumerateContacts(with: request) { contact, stop in
+            if contact.identifier == identifier {
+                found = contact
+                stop.pointee = true
+            }
+        }
+        return try found ?? store.unifiedContact(withIdentifier: identifier, keysToFetch: Self.keys)
     }
 
     // MARK: Enregistrement
@@ -324,7 +402,8 @@ final class ContactsService: ObservableObject {
                 request.addMember(contact, to: group)
             }
         case .update(let identifier):
-            let existing = try store.unifiedContact(withIdentifier: identifier, keysToFetch: Self.keys)
+            // La fiche réelle : avec le contact réuni, l'app Contacts ne trouverait aucune fiche.
+            let existing = try card(withIdentifier: identifier)
             existingContact = existing
             guard let mutable = existing.mutableCopy() as? CNMutableContact else { throw CocoaError(.featureUnsupported) }
             contact = mutable
@@ -349,7 +428,7 @@ final class ContactsService: ObservableObject {
 
     /// Fiche telle qu'elle est dans Contacts (champs lus par Recto), pour revenir en arrière.
     func snapshot(_ identifier: String) -> CNContact? {
-        try? store.unifiedContact(withIdentifier: identifier, keysToFetch: Self.keys)
+        try? card(withIdentifier: identifier)
     }
 
     enum UndoOutcome {

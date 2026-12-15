@@ -166,6 +166,7 @@ extension PendingCapture.Card {
             },
             accountID: card.accountID,
             groupID: card.groupID,
+            updateAccountID: card.updateAccountID,
             useLogo: card.useLogo,
             replacePhoto: card.replacePhoto
         )
@@ -202,6 +203,7 @@ extension CaptureSession {
             }
             card.accountID = record.accountID
             card.groupID = record.groupID
+            card.updateAccountID = record.updateAccountID
             card.useLogo = record.useLogo
             card.replacePhoto = record.replacePhoto
             if let identifier = record.duplicateIdentifier { previous[card.id] = identifier }

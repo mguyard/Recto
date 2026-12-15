@@ -1,3 +1,4 @@
+import Contacts
 import Foundation
 import Observation
 
@@ -106,6 +107,21 @@ final class CardModel: Identifiable {
 
     var accountID: String = ""
     var groupID: String? = nil
+    /// Personne présente dans plusieurs comptes : compte dont la fiche liée est mise à jour,
+    /// choisi par l'utilisateur. `nil` : choix par défaut (`DuplicateMatch.defaultCard`).
+    var updateAccountID: String? = nil
+
+    /// Fiche réelle complétée en mode `update` : celle du compte choisi, sinon celle par défaut.
+    var updateTarget: LinkedCard? {
+        guard let duplicate else { return nil }
+        return duplicate.card(inAccount: updateAccountID) ?? duplicate.defaultCard(preferredAccount: accountID)
+    }
+
+    /// Fiche existante à laquelle la fiche est comparée et qu'elle complète : la fiche réelle,
+    /// sinon (fiches liées illisibles) le contact tel que Contacts le présente.
+    var existingContact: CNContact? {
+        updateTarget?.contact ?? duplicate?.contact
+    }
 
     var logoData: Data? = nil
     var logoState: LogoState = .idle
@@ -118,7 +134,8 @@ final class CardModel: Identifiable {
 
     /// Photo de la fiche existante, quand c'est elle que Recto met à jour.
     var existingPhoto: Data? {
-        saveMode == .update ? duplicate?.photo : nil
+        guard saveMode == .update, let existing = existingContact else { return nil }
+        return existing.thumbnailImageData ?? ContactsService.photoData(of: existing)
     }
 
     /// Le logo sera-t-il enregistré comme photo ?

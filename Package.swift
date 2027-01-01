@@ -11,7 +11,7 @@ let package = Package(
         // Analyse et formatage des numéros (métadonnées de libphonenumber de Google).
         .package(url: "https://github.com/PhoneNumberKit/PhoneNumberKit", from: "5.0.0"),
         // Serveur MCP (recto-mcp seulement, pas l'app) : SDK officiel, version figée.
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1")
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "1.0.0")
     ],
     targets: [
         // Formats partagés des fiches en attente (fichiers JSON) : lus et écrits par Recto,
